@@ -31,6 +31,10 @@ The creator behind @_k.elsie is Kelsie Blevins (TikTok @kelssie3). Views are wha
 
 The other link in the brief, https://www.instagram.com/reel/DfW_5fqplFF/, is by @sejcurates, a different creator who works in the same style.
 
+## Sound and connected motion
+
+https://www.instagram.com/reel/DgbztaITlMq/ is by Adrian Razén, 13 s, a showcase of SaaS sound effects. Worth copying: short granular sounds on each movement, in place of one big whoosh per cut. What that became in this kit is in `connected.md`; the sounds themselves are listed in `../library/sfx.json`.
+
 ## Music in the reels
 
 One automatic song match each, unless noted. Treat them as leads, not as facts.

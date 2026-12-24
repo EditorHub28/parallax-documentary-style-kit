@@ -19,7 +19,7 @@ Every time can be seconds from the start of the edit, or a word from the speech.
 | `sfx` | extra sounds: `{"k":"riser","at":"drop","gain":0}`. Titles, cards, card moves and links make their own |
 | `music.sfx_duck` | dB that the effects step back while somebody speaks, 3 is a good start |
 | `grade` | `contrast`, `sat`, `lift`, `green_shift` (degrees towards emerald), `green_sat`, `green_dark`. Leave the last two at 0 on a listing |
-| `captions` | `size`, `font`, `chars` (longest group), `lower` |
+| `captions` | `size`, `font`, `chars` (longest group), `lower`, `skip` (words that get no caption, `"with#2"` is the second one: use it when a camera move carries a face past the caption) |
 | `planes` | flat things in the room to stick text on, see below |
 | `vars` | `{"accent":"#fc96ee"}`, use as `"$accent"` |
 | `end`, `fade_out`, `grain`, `shutter` | length, fade in s, 0.012, 0.7 of a frame |

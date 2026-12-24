@@ -312,6 +312,7 @@ class Render:
         skip = set(); idx = {}
         for d in L:
             for w in d.get('says', []): skip.add(s.wi(w))
+        for w in c.get('skip', []): skip.add(s.wi(w))
         G = []
         for i, w in enumerate(s.ow):
             if i in skip: G.append(None); continue
