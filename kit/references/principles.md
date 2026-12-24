@@ -19,14 +19,14 @@ Working rules, not laws. Where a number was measured in this project it says so.
 ## Camera
 
 - A move needs a reason: push in to accuse or reveal, pull out to give scale, truck to change place.
-- Match direction across a cut.
+- Match direction across a cut, and carry one object over it.
 - Focus follows the thing being named.
 
 ## Cutting
 
 - Cut on the word, the hit or the move, not on the bar line if they disagree.
 - Long shot, long shot, three short ones, hold. Equal lengths feel like a slideshow.
-- Silence or a dark beat just before the biggest reveal.
+- Silence just before the biggest reveal. Quiet picture, not a black one: keep a colour and one moving object.
 
 ## Sound
 

@@ -135,7 +135,7 @@ MODE = dict(normal=0, add=1, screen=2, multiply=3)
 
 class Renderer:
     def __init__(s, S, scale):
-        s.S, s.k = S, scale; s.w, s.h = int(W*scale), int(H*scale); s.fps = S.get('fps', 30); s.noise = None
+        s.S, s.k = S, scale; s.w, s.h = int(W*scale)//2*2, int(H*scale)//2*2; s.fps = S.get('fps', 30); s.noise = None
     def layer_tex(s, L, t):
         ty = L.get('type', 'image')
         if ty == 'text': return TEX[text_tex(L)]
@@ -180,16 +180,16 @@ class Renderer:
         def corners(tt):
             Hm, z, mag = s.hom(L, tt, cam_at(C, tt, sc['t0']), P, hud); q = Hm @ cs; return Hm, z, mag, q
         Hm, z, mag, q = corners(t)
-        if q[2].min() < 60: return
+        if q[2].min() < 14: return
         c0 = (q[:2]/q[2]).T; n = 1
         if shutter and not L.get('nomb'):
             a, b = corners(t - shutter/2)[3], corners(t + shutter/2)[3]
-            if a[2].min() < 60 or b[2].min() < 60: return
+            if a[2].min() < 8 or b[2].min() < 8: a = b = q
             d = np.abs((a[:2]/a[2]) - (b[:2]/b[2])).max()*s.k; n = int(np.clip(math.ceil(d/3.5), 1, 24))
         # depth of field
         bl = val(L.get('blur', 0.), t)
         if not hud and L.get('dof', True):
-            zf = val(C.get('focus', 0.), t) - cam_at(C, t, sc['t0'])[0][2]; ap = val(C.get('aperture', 14.), t); bl = math.hypot(bl, min(L.get('maxblur', 60), ap*abs(1 - zf/max(z, 60.))))
+            zf = val(C.get('focus', 0.), t) - cam_at(C, t, sc['t0'])[0][2]; ap = val(C.get('aperture', 14.), t); bl = math.hypot(bl, min(L.get('maxblur', 60), ap*abs(1 - zf/max(z, 14.))))
         bl *= s.k; red = 1 if bl < 5 else 2 if bl < 12 else 4 if bl < 30 else 8; pad = 3*bl + 2
         if n == 1: x0, y0, x1, y1 = c0[:, 0].min(), c0[:, 1].min(), c0[:, 0].max(), c0[:, 1].max()
         else:

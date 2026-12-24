@@ -18,7 +18,7 @@ What the numbers say: the camera is almost always moving, but slowly. The energy
 
 | Plane | Z | Focus | Job |
 |---|---|---|---|
-| Occluder, crowd, flowers | -1000 to -450 | soft, dark | depth, hides cuts |
+| Occluder, crowd, flowers | -1000 to -450 | soft, dark | depth |
 | Props in front | -200 to -20 | almost sharp | overlap with the subject |
 | Subject | 0 | sharp | the thing being talked about |
 | Giant type | 200 to 700 | slightly soft | behind the subject |
@@ -41,7 +41,7 @@ Overlap is what sells depth. At least one layer must cover part of the type and 
 ## Moves
 
 - Hook pull-out: start 25 % too close with the date cropped, land in 0.5 s. The first frame must already contain face, object and number.
-- Hidden truck: camera out 560 px in 0.30 s, dark object across the lens, next camera brakes in 0.55 s, same direction.
+- Whip: camera out 560 px in 0.30 s, next camera brakes in 0.55 s, same direction. No dark object across the lens.
 - Stamp: scale 1.9 to 1.0 in 0.13 to 0.16 s, 3 % overshoot, small camera shake, sound peak on the landing frame.
 - Rise: 60 to 160 px up, 0.4 s, sharpens while it arrives.
 - Drawn circle: 0.4 to 0.5 s, slightly uneven, on the word that names the thing.
@@ -49,9 +49,28 @@ Overlap is what sells depth. At least one layer must cover part of the type and 
 - Give slow scenes a sideways drift of 15 to 25 px per second (`camera['drift'] = [20, 0, 0]`, start position moved back by half the travel, direction alternating per scene). A push alone hides the depth; a sideways move shows it.
 - One background for more than about 4 s reads as a stall. Whip to a second framing of the same subject.
 
+## Connected cuts
+
+Call these after every camera is final (drift included), in time order. `pick` means: the layer dict you want to link.
+
+| Helper | What the viewer sees | Use when |
+|---|---|---|
+| `dive(A, LA, B, LB, t, reg)` | camera goes into an object, comes out of the same object somewhere else | both scenes hold the same thing. `reg` = centre x, centre y, width of the part that fills the frame |
+| `inside(L, src, u, v, frac)` | nothing: it plants the shared picture on a sack, a jar, a dish so `dive` matches | the object exists in both scenes but in different pictures |
+| `carry(A, B, L, t, do, frm)` | an object of scene B arrives over scene A and stays put through the cut | the next scene starts with a hand, a page, a product |
+| `join(A, B, t)` | no cut at all, the camera keeps going | both scenes share the background |
+| `match(A, LA, B, LB, t)` | close-up opens into a wide of the same object | same product, new framing |
+| `truck(A, B, t, distB=)` | whip | nothing else fits. Add a flying object that crosses in both shots |
+
+- Do not use the same link twice in a row. Three dives in a minute is enough.
+- Clear everything standing between the lens and the object 0.3 s before a dive (fire, crowd, flowers).
+- A cover (fire, paper, smoke) must be bright and must belong to the story. Register it with `link(t, 'what covers it')`.
+- The first frame after a cut already has its subject in it. An empty background for 0.2 s looks like a missing layer.
+- Move the sound with the picture: one whoosh through a dive, paper for a page, nothing on a `join`.
+
 ## Type
 
-Anton for shock words, Instrument Serif for the calm or premium half, Inter Tight for captions. Three families, no more. Giant word up to 90 % of frame width. Captions 58 px at 1080 wide, 1 to 4 words, one highlight colour. Keep text between y 220 and y 1500 on a 1920 frame; the app covers the rest.
+Anton for shock words, Instrument Serif for the calm or premium half, Inter Tight for captions. Three families, no more. Giant word up to 90 % of frame width. Captions 58 px at 1080 wide, 1 to 4 words, one highlight colour. White on dark, ink on paper and white backgrounds (`dark=[(t0, t1)]`), never over printed text: move them with `ymap`. `qa.py --scene` measures the contrast. Keep text between y 220 and y 1500 on a 1920 frame; the app covers the rest.
 
 ## Grade and texture
 
