@@ -1,0 +1,8 @@
+numpy
+opencv-python-headless
+pillow
+scipy
+numba
+onnxruntime
+faster-whisper
+mediapipe

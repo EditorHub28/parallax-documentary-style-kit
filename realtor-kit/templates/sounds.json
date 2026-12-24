@@ -1,0 +1,111 @@
+{
+ "type": [
+  {
+   "f": "sfx/whoosh_light.mp3",
+   "peak": 0.7,
+   "pre": 0.35,
+   "dur": 0.75,
+   "gain": -20,
+   "fade_in": 0.05
+  }
+ ],
+ "hit": [
+  {
+   "f": "sfx/hit.mp3",
+   "peak": 0.03,
+   "dur": 0.9,
+   "gain": -17,
+   "fade_out": 0.5,
+   "lp": 900,
+   "vary": true
+  }
+ ],
+ "whip": [
+  {
+   "f": "sfx/whip.mp3",
+   "peak": 0.38,
+   "dur": 0.95,
+   "gain": -13,
+   "fade_out": 0.35
+  },
+  {
+   "f": "sfx/whoosh_air.mp3",
+   "peak": 0.76,
+   "pre": 0.36,
+   "dur": 0.8,
+   "gain": -13,
+   "fade_in": 0.05
+  }
+ ],
+ "flash": [
+  {
+   "f": "sfx/shutter.mp3",
+   "peak": 0.24,
+   "dur": 0.36,
+   "gain": -17,
+   "vary": false
+  }
+ ],
+ "shutter": [
+  {
+   "f": "sfx/shutter.mp3",
+   "peak": 0.24,
+   "dur": 0.36,
+   "gain": -13
+  }
+ ],
+ "pop": [
+  {
+   "f": "sfx/pop.mp3",
+   "peak": 0.03,
+   "dur": 0.18,
+   "gain": -14,
+   "fade_out": 0.05
+  }
+ ],
+ "sub": [
+  {
+   "f": "sfx/sub.mp3",
+   "peak": 0.47,
+   "pre": 0.12,
+   "dur": 1.6,
+   "gain": -19,
+   "fade_out": 0.8,
+   "vary": false
+  }
+ ],
+ "whoosh": [
+  {
+   "f": "sfx/whoosh_air.mp3",
+   "peak": 0.76,
+   "pre": 0.4,
+   "dur": 0.9,
+   "gain": -15,
+   "fade_in": 0.08
+  }
+ ],
+ "riser": [
+  {
+   "f": "sfx/riser.mp3",
+   "peak": 2.49,
+   "pre": 1.6,
+   "dur": 1.68,
+   "gain": -12,
+   "fade_in": 0.5,
+   "fade_out": 0.06,
+   "vary": false
+  }
+ ],
+ "bed": [
+  {
+   "f": "sfx/birds.mp3",
+   "peak": 6.0,
+   "pre": 0.0,
+   "dur": 5.6,
+   "gain": -28,
+   "fade_in": 0.4,
+   "fade_out": 0.8,
+   "vary": false
+  }
+ ]
+}
