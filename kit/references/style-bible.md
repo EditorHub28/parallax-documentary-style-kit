@@ -46,6 +46,8 @@ Overlap is what sells depth. At least one layer must cover part of the type and 
 - Rise: 60 to 160 px up, 0.4 s, sharpens while it arrives.
 - Drawn circle: 0.4 to 0.5 s, slightly uneven, on the word that names the thing.
 - After any fast move, hold a slow drift for at least 0.5 s so the eye can read.
+- Give slow scenes a sideways drift of 15 to 25 px per second (`camera['drift'] = [20, 0, 0]`, start position moved back by half the travel, direction alternating per scene). A push alone hides the depth; a sideways move shows it.
+- One background for more than about 4 s reads as a stall. Whip to a second framing of the same subject.
 
 ## Type
 

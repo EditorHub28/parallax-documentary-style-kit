@@ -63,7 +63,7 @@ def main():
     for i, s in enumerate(S['scenes']):
         c = s['camera']; t0 = s['t0']; dur = s['t1']-t0; h = c.get('hand', 1.); st = 'inTime' if 0 else None
         cam = dict(pos=keys(c.get('pos', [540, 960, -Z]), t0, lambda p: [float(x) for x in p]), rot=keys(c.get('rot', [0, 0, 0]), t0, lambda p: [float(x) for x in p]), off={d: keys(c[d], t0, float) for d in ('dx', 'dy', 'dz') if d in c}, focus=keys(c.get('focus', 0.), t0, float), ap=R.val(c.get('aperture', 14.), t0), shake=keys(c.get('shake', 0.), t0, float),
-                   hx=[wigx(.23, 1.3, 5*h), wigx(.19, 2.9, 4*h)], hr=[wigx(.21, 4.1, .05*h), wigx(.17, 5.2, .06*h), wigx(.15, .7, .10*h)], sx=[wigx(9, 1.1, 14), wigx(8, 2.3, 14)], sr=wigx(7, 3.7, .5))
+                   hx=[f'{wigx(f, sd, a*h)}+{d}*time' for f, sd, a, d in zip((.23, .19), (1.3, 2.9), (5, 4), c.get('drift', [0, 0, 0]))], hr=[wigx(.21, 4.1, .05*h), wigx(.17, 5.2, .06*h), wigx(.15, .7, .10*h)], sx=[wigx(9, 1.1, 14), wigx(8, 2.3, 14)], sr=wigx(7, 3.7, .5))
         Ls = sorted(filter(None, (layer(L, t0, dur) for L in s['layers'])), key=lambda q: -q['z']); C.append(dict(name=f'S{i+1:02d}', t0=t0, dur=dur, cam=cam, layers=Ls))
     ov = list(filter(None, (layer(L, 0, S['dur']) for L in S.get('overlay', [])))); D = dict(w=R.W, h=R.H, fps=S.get('fps', 30), dur=S['dur'], zoom=Z, scenes=C, overlay=ov, skipped=sorted(skip), fonts=sorted(os.path.basename(f) for f in fonts))
     shutil.rmtree(tmp, ignore_errors=True); os.makedirs(out+'/fonts', exist_ok=True); [shutil.copy(f, out+'/fonts/') for f in fonts]

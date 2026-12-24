@@ -27,6 +27,7 @@ A script goes in, a finished 1080x1920 (or any size) video comes out, with separ
 - Every layer has its own Z. Scaling flat layers at different speeds is the cheap version and reads as a slideshow.
 - Nearest layer is dark and out of focus. Subject is sharp. Type sits BEHIND the subject and in front of the background.
 - The camera is never at rest and never at constant speed. Fast move, then a slow drift of 3 to 6 % of frame width per second.
+- Check three frames after every cut. If the picture is already still, the braking half of the move is missing and the cut will feel jerky even with motion blur on.
 - Cuts hide in motion: the camera accelerates sideways, a dark near object crosses, the next camera brakes in the same direction.
 - One idea on screen at a time. If a giant word says it, the caption for that word is off.
 - Sound peaks land on the frame of impact, not near it.
