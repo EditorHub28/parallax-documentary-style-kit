@@ -1,0 +1,21 @@
+# client work, licensed sound, downloaded references and renders stay off GitHub
+projects/
+refs/
+*.mp4
+*.mov
+*.mp3
+*.wav
+research/repos/
+research/yt/
+# secrets
+.env*
+*.pem
+*.key
+cookies*.txt
+# python
+__pycache__/
+*.pyc
+*.nbi
+*.nbc
+.venv/
+*.onnx
