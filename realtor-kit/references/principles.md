@@ -37,7 +37,8 @@ Before drawing anything, write one line per beat: words said, what the hand does
 
 - Voice first: it sits 10 dB or more above the music in the speaking part.
 - The peak of the effect sits on the frame of impact, not the start of the file.
-- One effect per event. Two in the same four frames sound like a mistake.
+- One event, one stack. Layers of a stack share one peak. Two separate events in the same four frames sound like a mistake.
+- Balance the effects on what a phone can play. A whoosh that is only bass does not exist there.
 - The same whoosh twice in a row is noticeable. Alternate files and change the pitch by a few percent.
 - Hold the music back until the first cut or the first turn. Silence before the drop is what makes the drop work.
 - Real recordings from a sound library. No generated effects from an editing app.

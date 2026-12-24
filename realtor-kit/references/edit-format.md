@@ -16,7 +16,8 @@ Every time can be seconds from the start of the edit, or a word from the speech.
 | `voice_file` | a separate clean recording, if you have one, in sync with the clip |
 | `voice_end` | fade the voice out here, for a clip that already has music under the end |
 | `music` | `f` file, `song_drop` second of the drop inside the song, `drop` second in the edit where it lands, `bpm`, `in` when music starts, `gain` dB after the drop, `pre_gain` extra dB before it, `duck` dB under the voice, `fade_in`, `fade_out` |
-| `sfx` | extra sounds: `{"k":"riser","at":"drop","gain":0}`. Titles, cards and cuts make their own |
+| `sfx` | extra sounds: `{"k":"riser","at":"drop","gain":0}`. Titles, cards, card moves and links make their own |
+| `music.sfx_duck` | dB that the effects step back while somebody speaks, 3 is a good start |
 | `grade` | `contrast`, `sat`, `lift`, `green_shift` (degrees towards emerald), `green_sat`, `green_dark`. Leave the last two at 0 on a listing |
 | `captions` | `size`, `font`, `chars` (longest group), `lower` |
 | `planes` | flat things in the room to stick text on, see below |
@@ -27,6 +28,8 @@ Every time can be seconds from the start of the edit, or a word from the speech.
 
 `{"id","at", "sync":true}` keeps lips and voice together. B-roll uses `"from": <source frame>` and `"speed"`, a number or a ramp `[[0,1.8],[0.3,0.8]]` (seconds in the shot, speed).
 
+- `link`: joins this shot to the one before it with one camera move. Kinds and keys are in `connected.md`. Use it instead of `trans`.
+- `map`: the shot is a map card at full size, see `connected.md`.
 - `trans`: cut, whip_up, whip_down, whip_left, whip_right, zoom, zoom_out, spin, defocus.
 - `flash`: `true`, `"soft"` for bright rooms, or your own list of strengths per frame.
 - `bokeh`: background blur in pixels, only in shots with a person.
@@ -51,7 +54,9 @@ Per line: `font` (bold, regular, italic, bolditalic, light, lightitalic, serif, 
  "tex":{"video":[530,1.0]},"size":[190,320],"radius":26,"border":7,"in":"pop"}
 ```
 
-`tex` is `{"frame":n}`, `{"video":[from,speed]}`, `{"file":"photo.jpg"}` or `{"map":{...}}` with a picture from `engine/mapcard.py`. `in`: expose (white flash), pop, grow, rise. `out_fx`: shrink, fade, fly, cut. Also `glow`, `crop` [x, y], `float`, `shadow`, `rx`, `ry`.
+`tex` is `{"frame":n}`, `{"video":[from,speed]}`, `{"file":"photo.jpg"}` or `{"map":{...}}` with a picture from `engine/mapcard.py`. `in`: expose (white flash), pop, grow, rise. `out_fx`: shrink, fade, fly, cut. Also `glow`, `crop` [x, y], `float`, `shadow`, `rx`, `ry`, and `moves` to carry the card to another place.
+
+For all layers: `shot` (id of the shot it belongs to, whatever its start time), `over` (stays on top while scenes change), `sfx` (`false`, or the name of a kind), `sfx_at`.
 
 ```json
 {"type":"carousel","at":"backyard-3f","out":"and#2","anchor":"chest","pos":[0,110],

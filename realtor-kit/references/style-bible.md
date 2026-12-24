@@ -53,6 +53,8 @@ Motion blur is on for everything that moves. The engine renders it for real by a
 
 ## Cuts
 
+This is what the reference page does. For scenes that flow into each other use `connected.md` instead.
+
 - Whip: the old shot leaves over 3 to 5 frames, the new one brakes over 4 to 9. Empty edges are filled with a mirrored copy of the picture. That is visible in the reference as well.
 - Flash: the first frame of the new shot is 60 to 90 % white and falls back over 4 frames.
 - Punch: same take, new crop. Use it to re-start attention without leaving the person.

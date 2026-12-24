@@ -9,18 +9,26 @@ import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fx
 from fx import W, H, FPS, ease, clamp
+from link import Link
 cv2.setNumThreads(1)
 
 class Ctx: pass
 class Render:
     def __init__(s, proj, edit='edit.json', scale=1.):
-        s.lut = None; s.p = proj.rstrip('/'); E = open(os.path.join(s.p, edit)).read(); [E := E.replace('$'+k, str(v)) for k, v in json.loads(E).get('vars', {}).items()]; s.E = json.loads(E); s.P = json.load(open(s.p + '/prep.json')); s.words = json.load(open(s.p + '/words.json')); s.k = scale; s.w, s.h = int(round(W*scale/2))*2, int(round(H*scale/2))*2; s.sw, s.sh = s.P['w'], s.P['h']; s.cov = max(W/s.sw, H/s.sh); s.S = np.array([[s.cov, 0, (W-s.sw*s.cov)/2], [0, s.cov, (H-s.sh*s.cov)/2], [0, 0, 1.]])
+        s.lut = None; s.p = proj.rstrip('/'); E = open(os.path.join(s.p, edit)).read(); [E := E.replace('$'+k, str(v)) for k, v in json.loads(E).get('vars', {}).items()]; s.E = json.loads(E); s.P = json.load(open(s.p + '/prep.json')); s.words = json.load(open(s.p + '/words.json')); s.k = scale; s.w, s.h = int(round(W*scale/2))*2, int(round(H*scale/2))*2; s.sw, s.sh = s.P['w'], s.P['h']; s.cov = max(W/s.sw, H/s.sh); s.K = np.diag([scale, scale, 1.]); s.Ki = np.linalg.inv(s.K); s.S = np.array([[s.cov, 0, (W-s.sw*s.cov)/2], [0, s.cov, (H-s.sh*s.cov)/2], [0, 0, 1.]])
         s.voice = s.E.get('voice', [[0, s.P['n']/FPS]]); s.map_words(); s.beat = 60/s.E['music']['bpm'] if 'bpm' in s.E.get('music', {}) else .5; s.drop = None
         if 'drop' in s.E.get('music', {}): s.drop = s.T(s.E['music']['drop'])
         s.smooth_tracks(); s.shots = []
         for d in s.E['shots']: s.shots.append(dict(d, t0=s.T(d['at'])))
         s.end = s.T(s.E['end']); assert all(a['t0'] < b['t0'] for a, b in zip(s.shots, s.shots[1:])), 'shots are not in order: ' + str([round(q['t0'], 2) for q in s.shots])
         for i, q in enumerate(s.shots): q['t0'] = round(q['t0']*FPS)/FPS; q['t1'] = round(s.shots[i+1]['t0']*FPS)/FPS if i+1 < len(s.shots) else s.end
+        s.links = []
+        for q in s.shots: q['v0'], q['v1'] = q['t0'], q['t1']       # v0..v1 = the time this scene is really on screen, links included
+        for a, b in zip(s.shots, s.shots[1:]):
+            if b.get('link'):
+                l = Link(s, a, b); b['v0'], a['v1'] = l.t0, l.t1
+                if s.links and s.links[-1].t1 > l.t0 + 1e-6: raise ValueError(f"the move into {b.get('id')} starts at {l.t0:.2f} but the one before it ends at {s.links[-1].t1:.2f}: shorten out/in or give the shot more time")
+                s.links.append(l)
         s.names = {q['id']: q for q in s.shots if 'id' in q}; s.layers = []; L = list(s.E.get('layers', []))
         for d in L + s.captions(L): d = dict(d); d['t0'] = s.T(d['at']); d['t1'] = s.T(d['out']) if 'out' in d else d['t0'] + d.get('dur', 1.2); s.layers.append(fx.KINDS[d['type']](d, s))
 
@@ -76,13 +84,15 @@ class Render:
             if t >= q['t0'] - 1e-6: return q
         return s.shots[0]
     def src_frame(s, q, t):
-        if q.get('color'): return None
-        if q.get('sync'): return clamp(s.src_time(t)*FPS, 0, s.P['n']-1)
-        u = t - q['t0']; sp = q.get('speed', 1.)
-        if isinstance(sp, list):    # [[seconds since the shot started, speed], ...] : integrate the ramp
+        if q.get('color') or q.get('map'): return None
+        r = q.get('_r')
+        if r is None: f0 = clamp(s.src_time(q['t0']+.02)*FPS, 0, s.P['n']-1) if q.get('sync') else q['from']; c = next(c for c in s.P['shots'] if c['s'] <= f0 < c['e']); r = q['_r'] = (c['s'], c['e']-1)
+        if q.get('sync'): return clamp(s.src_time(t)*FPS, *r)
+        u = t - q['v0']; sp = q.get('speed', 1.)
+        if isinstance(sp, list):    # [[seconds since the scene appeared, speed], ...] : integrate the ramp
             n = max(1, int(u*240)); g = np.linspace(0, u, n+1); f = q['from'] + np.trapezoid(np.interp(g, [a[0] for a in sp], [a[1] for a in sp]), g)*FPS if u > 0 else q['from']
         else: f = q['from'] + u*FPS*sp
-        return clamp(f, 0, s.P['n']-1)
+        return clamp(f, *r)
     def cam(s, q, t):
         """digital camera on the footage: zoom about a focus point, shift, turn. Keys: [time, zoom, dx, dy, turn, curve]"""
         K = q.get('cam'); z, x, y, r = 1., 0., 0., 0.
@@ -120,7 +130,7 @@ class Render:
     # ----- anchors: where a layer is pinned -----
     def anchor_fn(s, q, C):
         def f(d, t):
-            t = clamp(t, q['t0'], q['t1']-1e-4); f0 = s.src_frame(q, t); CC = C(t); p = d.get('pos', [0, 0]); a = d.get('anchor', 'head'); z = 1.
+            t = clamp(t, q['v0'], q['v1']-1e-4); f0 = s.src_frame(q, t); CC = C(t); p = d.get('pos', [0, 0]); a = d.get('anchor', 'head'); z = 1.
             if a == 'screen': return s.K @ np.array([[1, 0, p[0]], [0, 1, p[1]], [0, 0, 1.]])
             if a == 'frame': X = np.array([p[0], p[1], 1.]); p = [0, 0]
             elif a in ('hand', 'hand_l', 'hand_r'):
@@ -163,19 +173,43 @@ class Render:
     # ----- pictures -----
     @functools.lru_cache(12)
     def raw(s, i): return cv2.imread(f'{s.p}/frames/{i:05d}.jpg')
+    @functools.lru_cache(3)
+    def flow(s, i):
+        g = [cv2.cvtColor(s.raw(j), cv2.COLOR_BGR2GRAY) for j in (i, i+1)]; d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); return d.calc(g[0], g[1], None), d.calc(g[1], g[0], None)
+    def between(s, f):
+        """the picture at a fractional source frame. Repeating frames makes slow motion stutter, so the missing ones are built from the motion between the two neighbours"""
+        f = float(f)
+        i = int(math.floor(f)); u = f - i
+        if u < .04 or i+1 >= s.P['n'] or not s.E.get('interpolate', True): return s.raw(int(clamp(i, 0, s.P['n']-1)))
+        if u > .96: return s.raw(i+1)
+        F, B = s.flow(i); h, w = F.shape[:2]; y, x = np.mgrid[:h, :w].astype(np.float32); a0 = -(1-u)*u*F + u*u*B; a1 = (1-u)**2*F - u*(1-u)*B; w_ = lambda im, a: cv2.remap(im, x+a[..., 0], y+a[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); return cv2.addWeighted(w_(s.raw(i), a0), 1-u, w_(s.raw(i+1), a1), u, 0)
     @functools.lru_cache(6)
     def alpha(s, i): return cv2.imread(f'{s.p}/matte/{i:05d}.png', 0)
     def still(s, i): return s.graded8(s.raw(int(clamp(i, 0, s.P['n']-1))))
-    def draw_map(s, spec, t, w, h):
-        """map card: background picture plus pins and a line that draws itself. Pins are in 0..1 of the map picture"""
-        im = cv2.imread(s.path(spec['file'])); H0, W0 = im.shape[:2]; z = 1 + .10*ease(t/2.2, 'out3'); c = spec.get('center', [.5, .5]); k = max(w/W0, h/H0)*z; M = np.array([[k, 0, w/2 - c[0]*W0*k], [0, k, h/2 - c[1]*H0*k]]); M[0, 2] = min(0, max(w - W0*k, M[0, 2])); M[1, 2] = min(0, max(h - H0*k, M[1, 2])); o = cv2.warpAffine(im, M, (w, h), flags=cv2.INTER_AREA); P = [(np.array([p['x']*W0*k + M[0, 2], p['y']*H0*k + M[1, 2]]), p) for p in spec['pins']]; aa = cv2.LINE_AA; ink = tuple(int(v*255) for v in fx.hexrgb(spec.get('ink', '#1f6feb'))[::-1]); u = w/500
+    @functools.lru_cache(2)
+    def map_im(s, f): return cv2.imread(s.path(f))
+    def map_card(s, spec, t, w, h): W0, H0 = s.map_im(spec['file']).shape[1::-1]; z = 1 + .10*ease(t/2.2, 'out3'); c = spec.get('center', [.5, .5]); k = max(w/W0, h/H0)*z; return np.array([[k, 0, min(0, max(w - W0*k, w/2 - c[0]*W0*k))], [0, k, min(0, max(h - H0*k, h/2 - c[1]*H0*k))], [0, 0, 1.]])
+    def draw_map(s, spec, t, w, h): return s.draw_map_at(spec, t, w, h, s.map_card(spec, t, w, h), w/500)
+    def map_full(s, q, t):
+        """map picture -> screen for a shot {"map": id of the card, "center": [x,y] in 0..1, "zoom": 1.. , "label": size}"""
+        sp = next(l for l in s.layers if l.d.get('id') == q['map']).d['tex']['map']; W0, H0 = s.map_im(sp['file']).shape[1::-1]; c = q.get('center', sp.get('center', [.5, .5])); k = max(W/W0, H/H0)*q.get('zoom', 1.4); return s.cam(q, t) @ np.array([[k, 0, W/2-c[0]*W0*k], [0, k, H/2-c[1]*H0*k], [0, 0, 1.]])
+    def map_pin(s, q, t, i): L = next(l for l in s.layers if l.d.get('id') == q['map']); sp = L.d['tex']['map']; W0, H0 = s.map_im(sp['file']).shape[1::-1]; p = sp['pins'][i]; v = s.map_full(q, t) @ [p['x']*W0, p['y']*H0, 1]; return v[:2]
+    def map_view(s, L, q, t, e=1., G0=None):
+        """the map on its way from the card (e=0) to the full frame (e=1). It keeps the pin of the next scene as its fixed point"""
+        sp = L.d['tex']['map']; W0, H0 = s.map_im(sp['file']).shape[1::-1]; M = s.map_full(q, t); u = q.get('label', 1.7)*math.hypot(*s.cam(q, t)[:2, 0])
+        if e < 1 and G0 is not None:
+            A = G0 @ np.array([[1, 0, -L.w/2], [0, 1, -L.h/2], [0, 0, 1.]]) @ s.map_card(sp, t-L.t0, L.w, L.h); p = sp['pins'][q.get('pin', 0)]; P = np.array([p['x']*W0, p['y']*H0, 1.]); c = (A@P)[:2]*(1-e) + (M@P)[:2]*e; k0, k1 = math.hypot(*A[:2, 0]), math.hypot(*M[:2, 0]); r = math.degrees(math.atan2(A[1, 0], A[0, 0]))*(1-e); M = np.array([[1, 0, c[0]], [0, 1, c[1]], [0, 0, 1.]]) @ fx.rotm(r, k0*(k1/k0)**e) @ np.array([[1, 0, -P[0]], [0, 1, -P[1]], [0, 0, 1.]]); u0 = L.w/500*math.hypot(*G0[:2, 0]); u = u0*(u/u0)**e
+        return s.draw_map_at(sp, t-L.t0, s.w, s.h, s.K @ M, u*s.k)[..., ::-1].astype(np.float32)/255
+    def draw_map_at(s, spec, t, w, h, M, u):
+        """background picture plus pins and a line that draws itself. Pins are in 0..1 of the map picture"""
+        im = s.map_im(spec['file']); H0, W0 = im.shape[:2]; z = math.hypot(*M[:2, 0]); to = lambda x, y: (M @ np.array([x*W0, y*H0, 1.]))[:2]; o = cv2.warpAffine(im, M[:2], (w, h), flags=cv2.INTER_AREA if z < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101); P = [(to(p['x'], p['y']), p) for p in spec['pins']]; aa = cv2.LINE_AA; ink = tuple(int(v*255) for v in fx.hexrgb(spec.get('ink', '#1f6feb'))[::-1])
         if len(P) > 1:
-            pts = [np.array([x*W0*k + M[0, 2], y*H0*k + M[1, 2]]) for x, y in spec['line']] if 'line' in spec else [P[0][0], P[1][0]]; L = np.cumsum([0] + [np.linalg.norm(b-a) for a, b in zip(pts, pts[1:])]); e = ease((t-.08)/spec.get('draw', .5), 'io')*L[-1]; Q = [pts[0]]
+            pts = [to(x, y) for x, y in spec['line']] if 'line' in spec else [P[0][0], P[1][0]]; L = np.cumsum([0] + [np.linalg.norm(b-a) for a, b in zip(pts, pts[1:])]); e = ease((t-.08)/spec.get('draw', .5), 'io')*L[-1]; Q = [pts[0]]
             for a, b, l0, l1 in zip(pts, pts[1:], L, L[1:]):
                 if e >= l1: Q.append(b)
                 elif e > l0: Q.append(a + (b-a)*(e-l0)/(l1-l0))
             Q = np.int32(np.round(np.array(Q)*8)); 
-            if len(Q) > 1: cv2.polylines(o, [Q], False, (255, 255, 255), int(15*u), aa, 3); cv2.polylines(o, [Q], False, ink, int(9*u), aa, 3)
+            if len(Q) > 1: cv2.polylines(o, [Q], False, (255, 255, 255), max(1, int(15*u)), aa, 3); cv2.polylines(o, [Q], False, ink, max(1, int(9*u)), aa, 3)
         from PIL import Image, ImageDraw
         pil = Image.fromarray(o[..., ::-1].copy()); dr = ImageDraw.Draw(pil)
         for j, (p, d) in enumerate(P):
@@ -196,11 +230,13 @@ class Render:
         return apply_lut(im8, s.lut)
     def graded8(s, im): return (s.grade(im)*255 + .5).astype(np.uint8)
     # ----- one frame -----
-    def compose(s, t):
-        q = s.shot(t); f = s.src_frame(q, t); C = lambda tt: s.cam(q, tt); s.K = np.diag([s.k, s.k, 1.]); c = Ctx(); c.w, c.h, c.k = s.w, s.h, s.k; c.shutter = s.E.get('shutter', .7); c.anchor = s.anchor_fn(q, C); c.k_off = lambda x, y: np.array([[1, 0, x*s.k], [0, 1, y*s.k], [0, 0, 1.]]); PT = [p for l in s.layers for p in (l.paints(t, c) if s.on(l, q) else [])]; back = [p for p in PT if p.side == 'back']; front = [p for p in PT if p.side != 'back']; keep = None
-        if f is None: img = np.broadcast_to(fx.hexrgb(q['color']), (s.h, s.w, 3)).copy(); a = None
+    def planes(s, q, t, skip=()): return s.compose(t, q, True, skip)
+    def compose(s, t, q=None, split=False, skip=()):
+        q = q or s.shot(t); f = s.src_frame(q, t); C = lambda tt: s.cam(q, tt); s.K = np.diag([s.k, s.k, 1.]); c = Ctx(); c.w, c.h, c.k = s.w, s.h, s.k; c.shutter = s.E.get('shutter', .7); c.anchor = s.anchor_fn(q, C); c.k_off = lambda x, y: np.array([[1, 0, x*s.k], [0, 1, y*s.k], [0, 0, 1.]]); PT = [p for l in s.layers for p in (l.paints(t, c) if s.on(l, q) and not l.d.get('over') and not (l.d.get('id') and l.d['id'] in skip) else [])]; back = [p for p in PT if p.side == 'back']; front = [p for p in PT if p.side != 'back']; keep = None
+        if q.get('map'): img = s.map_view(next(l for l in s.layers if l.d.get('id') == q['map']), q, t); a = None
+        elif f is None: img = np.broadcast_to(fx.hexrgb(q['color']), (s.h, s.w, 3)).copy(); a = None
         else:
-            M = (s.K @ C(t) @ s.S)[:2]; i = int(clamp(round(f), 0, s.P['n']-1)); r = s.raw(i); mag = math.hypot(M[0, 0], M[1, 0]); fl = cv2.INTER_CUBIC if mag > 1 else cv2.INTER_AREA
+            M = (s.K @ C(t) @ s.S)[:2]; i = int(clamp(round(f), 0, s.P['n']-1)); r = s.raw(i) if q.get('sync') else s.between(f); mag = math.hypot(M[0, 0], M[1, 0]); fl = cv2.INTER_CUBIC if mag > 1 else cv2.INTER_AREA
             if mag < .75: r = cv2.resize(r, None, fx=mag, fy=mag, interpolation=cv2.INTER_AREA); M = M.copy(); M[:, :2] /= mag; fl = cv2.INTER_LINEAR
             img = s.grade(cv2.warpAffine(r, M, (s.w, s.h), flags=fl, borderMode=cv2.BORDER_REFLECT_101)); 
             if s.k > .7: img += (img - cv2.GaussianBlur(img, (0, 0), 1.6))*s.E.get('sharpen', .45); np.clip(img, 0, 1, out=img)
@@ -214,25 +250,34 @@ class Render:
                 F = cv2.resize(fill(5*max(s.k, .3)), (s.w, s.h), interpolation=cv2.INTER_LINEAR); e = np.clip(a*8, 0, 1)[..., None]; B0 = img*(1-e) + F*e; B2 = B0.copy(); bk = q.get('bokeh', 0)
                 if bk:
                     B = cv2.resize(fill(max(.6, bk*s.k/4)), (s.w, s.h), interpolation=cv2.INTER_LINEAR); h_ = s.interp(s.head, None, f); yb = (s.K @ C(t) @ s.S @ [0, h_[2], 1])[1] if h_ is not None else s.h; yt = (s.K @ C(t) @ s.S @ [0, h_[1] + .42*(h_[2]-h_[1]), 1])[1] if h_ is not None else s.h*.5; g = np.clip((yb*1.0 - np.arange(s.h))/max(1, yb-yt), 0, 1); g = (g*g*(3-2*g)).astype(np.float32)[:, None, None]; B2 += (B-B2)*g      # the ground at the feet stays sharp, distance goes soft
+                if split:       # two planes: everything behind the person with the hole filled, and the person alone
+                    hole = cv2.dilate(a, np.ones((max(3, int(14*s.k)|1),)*2, np.uint8)); hf = cv2.resize(fx.closed(np.dstack([cv2.resize(B2, sm, interpolation=cv2.INTER_AREA), 1-cv2.resize(hole, sm, interpolation=cv2.INTER_AREA)])), (s.w, s.h), interpolation=cv2.INTER_LINEAR); hole = cv2.GaussianBlur(np.clip(hole*1.6, 0, 1), (0, 0), 5*s.k)[..., None]; B2 = B2 + (hf-B2)*hole
                 near = cv2.GaussianBlur(cv2.warpAffine(cv2.resize(a, sm, interpolation=cv2.INTER_AREA), np.float32([[1, 0, 0], [0, 1, 5*s.k]]), sm), (0, 0), 7*max(s.k, .3)) if any(p.premul for p in back) else None
                 for p in back:
                     fx.lay(B2, p)
                     if p.premul and near is not None and p.a.max() > .5: x0, y0, x1, y1 = p.box; nb = cv2.resize(near, (s.w, s.h), interpolation=cv2.INTER_LINEAR)[y0:y1, x0:x1]; B2[y0:y1, x0:x1] *= 1 - (.42*nb*p.a)[..., None]      # the person throws a soft shadow on the card
+                if split:
+                    N = np.dstack([img*a[..., None], a])
+                    for p in front: lay4(N, p)
+                    return B2, N
                 img += (B2 - B0)*keep[..., None]
         if keep is None:
             z = s.sky(q, img, back) if q.get('behind') == 'trees' else None
             for p in back: fx.lay(img, p, z)
         for p in front: fx.lay(img, p)
-        return img
+        return (img, None) if split else img
     def sky(s, q, img, back):
         """text behind a tree line: keep only where the picture is bright, low in colour and above the skyline"""
         Y = img.min(2); m = np.clip((Y - q.get('sky', .62))/.10, 0, 1); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)); return cv2.GaussianBlur(m, (0, 0), .8*max(.5, s.k)).astype(np.float32)
     def on(s, l, q):
         """a layer lives in the shot it starts in, unless it asks to live across the cut"""
         if l.d.get('across'): return True
+        if 'shot' in l.d: return l.d['shot'] == q.get('id')
         return q['t0'] - 1e-6 <= max(l.t0, 0) + 1e-4 < q['t1']
     def frame(s, n):
-        t = n/FPS + 1e-6; q = s.shot(t); img = s.compose(t); C0 = np.linalg.inv(s.K @ s.cam(q, t)); sh = s.E.get('shutter', .7)
+        t = n/FPS + 1e-6; q = s.shot(t); lk = next((l for l in s.links if l.t0 <= t < l.t1 - 1e-4), None)
+        if lk: return s.finish(n, t, lk.frame(t))
+        img = s.compose(t); C0 = np.linalg.inv(s.K @ s.cam(q, t)); sh = s.E.get('shutter', .7)
         def D(tt): tt = clamp(tt, q['t0'], q['t1']-1e-5); return s.K @ s.move(tt, q) @ s.cam(q, tt) @ C0
         w0 = clamp(t - .5*sh/FPS, q['t0'], max(q['t0'], q['t1'] - sh/FPS - 1e-5)); ts = [w0, w0 + sh/FPS]; c = np.array([[0, s.w, s.w, 0], [0, 0, s.h, s.h], [1, 1, 1, 1.]]); P = [(lambda Z: Z[:2]/Z[2])(D(x) @ c) for x in ts]; d = np.abs(P[0]-P[1]).max(); M0 = D(t)
         if d > 2.5*s.k:          # real motion blur: average of the picture along its path while the shutter is open
@@ -248,6 +293,13 @@ class Render:
         j = s.shots.index(q); df = 'defocus'
         for near, nq in ((t-q['t0'], q), (q['t1']-t, s.shots[j+1] if j+1 < len(s.shots) else None)):
             if nq and nq.get('trans') == df and near < 6/FPS: b = 26*(1-near*FPS/6)**1.5*s.k; img = cv2.GaussianBlur(img, (0, 0), b) if b > .4 else img
+        return s.finish(n, t, img)
+    def finish(s, n, t, img):
+        O = [l for l in s.layers if l.d.get('over')]
+        if O:       # type that stays on screen while the scenes change behind it
+            c = Ctx(); c.w, c.h, c.k = s.w, s.h, s.k; c.shutter = s.E.get('shutter', .7); c.anchor = s.anchor_fn(s.shot(t), lambda tt: np.eye(3)); c.k_off = lambda x, y: np.array([[1, 0, x*s.k], [0, 1, y*s.k], [0, 0, 1.]]); img = np.ascontiguousarray(img, np.float32)
+            for l in O:
+                for p in l.paints(t, c): fx.lay(img, p)
         if s.E.get('fade_out') and t > s.end - s.E['fade_out']: img = img*clamp((s.end-t)/s.E['fade_out'])
         g = s.E.get('grain', .012)
         if g and s.k > .4: rng = np.random.default_rng(n); z = rng.standard_normal((s.h//2, s.w//2), np.float32); img = img + cv2.resize(z, (s.w, s.h), interpolation=cv2.INTER_LINEAR)[..., None]*g
@@ -268,7 +320,7 @@ class Render:
             G.append(dict(t=txt.lstrip('-'), a=w['s'], b=nxt, e=w['e'], first=not last))
         o = []
         for g in [g for g in G if g]:
-            q = s.shot(g['a']+.02); person = q.get('sync'); b = min(g['b'], g['e'] + .28); o.append(dict(type='text', side='front', anchor='chest' if person else 'screen', pos=c.get('pos', [0, 0]) if person else c.get('pos_broll', [W/2, 1250]), **{'in': 'slide' if g['first'] else 'cut', 'out_fx': 'cut'}, stagger=0, dist=120, at=max(0, g['a'] - 1/FPS), out=b - 1/FPS, cap=True, follow=1, shadow=.5, steady=False, lines=[dict(t=g['t'].lower() if c.get('lower') else g['t'], font=c.get('font', 'bold'), size=c.get('size', 52), track=-40)]))
+            q = s.shot(g['a']+.02); person = q.get('sync'); b = min(g['b'], g['e'] + .28); o.append(dict(type='text', side='front', anchor='chest' if person else 'screen', pos=c.get('pos', [0, 0]) if person else c.get('pos_broll', [W/2, 1250]), **{'in': 'slide' if g['first'] else 'cut', 'out_fx': 'cut'}, stagger=0, dist=120, at=max(0, g['a'] - 1/FPS), out=b - 1/FPS, cap=True, over=not person, follow=1, shadow=.5, steady=False, lines=[dict(t=g['t'].lower() if c.get('lower') else g['t'], font=c.get('font', 'bold'), size=c.get('size', 52), track=-40)]))
         return o
     def wi(s, w):
         k, _, c = w.lower().partition('#'); I = [i for i, x in enumerate(s.ow) if x['k'] == k]       # a spoken "4" is the word, not second 4
@@ -280,17 +332,24 @@ class Render:
         for i, q in enumerate(s.shots):
             k = q.get('trans', 'cut')
             if q.get('sfx') is False or i == 0: continue
+            if q.get('link'): l = q['link']; d = l.get('dir'); add('link_' + l['kind'], q['t0'], dur=round((l.get('out', 8) + l.get('in', 14))/FPS, 2), id=q.get('id'), **(dict(pan=[-.6, .6] if d == 'left' else [.6, -.6]) if d else {})); continue
             if k in s.DIRS or k in ('spin', 'zoom', 'zoom_out'): add('whip', q['t0'])
             if q.get('flash'): add('shutter' if q.get('sfx') == 'shutter' else 'flash', q['t0'])
         for l in s.layers:
             d = l.d
-            if d.get('cap') or d.get('sfx') is False: continue
-            if isinstance(d.get('sfx'), str): add(d['sfx'], l.t0); continue
+            if d.get('cap'): continue
+            for m in d.get('moves', []): add('move', s.T(m['at']) + m['dur']/FPS*.45, dur=m['dur']/FPS)
+            if d.get('sfx') is False: continue
+            if isinstance(d.get('sfx'), str): add(d['sfx'], s.T(d['sfx_at']) if 'sfx_at' in d else l.t0); continue
             if l.cue == 'type': add('type', l.t0 + 4/FPS, big=any(x['font'] in ('bold', 'serif', 'bolditalic') if 'font' in x else True for x in d['lines']))
             elif l.cue == 'card': add('shutter' if d.get('in', 'expose') == 'expose' else 'pop', l.t0)
             elif l.cue == 'carousel': add('sub', l.t0); add('whoosh', l.t0 + .25)
             elif l.cue == 'pill': add('pop', l.t0)
         return sorted(o, key=lambda c: c['t'])
+
+def lay4(N, p):
+    """blends a Paint into a premultiplied RGBA plane"""
+    x0, y0, x1, y1 = p.box; v = N[y0:y1, x0:x1]; a = p.a[..., None]; v *= 1-a; v[..., :3] += p.rgb if p.premul else p.rgb*a; v[..., 3:] += a
 
 try:
     import numba as nb

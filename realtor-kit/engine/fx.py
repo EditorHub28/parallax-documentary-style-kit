@@ -77,6 +77,7 @@ def fx_out(kind, u, p):     # u = frames since the exit started (negative = not 
     if kind == 'cut': return 0, 0, 1, 0, 0
     if kind == 'fade': return 0, 0, 1, 1-ease(u/8, 'lin'), 0
     if kind == 'slide': e = ease(u/7, 'in2'); return p.get('odist', 260)*e, 0, 1, 1-ease(u/7, 'in2'), 0
+    if kind == 'down': e = ease(u/7, 'in3'); return 0, p.get('odist', 420)*e, 1, 1-e, 0
     if kind == 'up': e = ease(u/8, 'in3'); return 0, -p.get('odist', 200)*e, 1, 1-ease(u/8, 'in2'), 0
     raise ValueError(kind)
 
@@ -86,8 +87,8 @@ class Text:
     def __init__(s, d, R):
         s.d, s.R = d, R; s.lines = [Line(l) for l in d['lines']]; s.side = d.get('side', 'back'); s.kin, s.kout = d.get('in', 'drop'), d.get('out_fx', 'slide'); s.stag = d.get('stagger', .7); s.t0, s.t1 = d['t0'], d['t1']; s.arc = d.get('arc'); s.rot = d.get('rot', 0)
     def paints(s, t, ctx):
-        if t < s.t0 - .02 or t > s.t1 + .34: return []
-        o = []; d = s.d; mov = (t - s.t0)*FPS < 16 + s.stag*max(len(l.g) for l in s.lines) + max(l.d.get('delay', 0) for l in s.lines) or t > s.t1 - .04; K = 7 if mov else 1
+        if t < s.t0 - .02 or t > s.t1 + (1.5 if s.kout == 'hold' else .34): return []
+        o = []; d = s.d; mov = (t - s.t0)*FPS < 16 + s.stag*max(len(l.g) for l in s.lines) + max(l.d.get('delay', 0) for l in s.lines) or t > s.t1 - .04; K = (20 if t > s.t1 - .04 else 11) if mov else 1
         for l in s.lines:
             A = np.zeros((ctx.h, ctx.w), np.float32); box = None; blur = 0
             for k in range(K):
@@ -127,7 +128,7 @@ class Card:
     """photo, video or drawn card. {"type":"card","tex":{"frame":n}|{"video":[from,speed]}|{"file":p},"size":[w,h],"border":px,"radius":px,"rot","rx","ry","in":"expose"|"pop"|"grow"|"rise","glow":"#rrggbb"}"""
     cue = 'card'
     def __init__(s, d, R):
-        s.d, s.R = d, R; s.t0, s.t1 = d['t0'], d['t1']; s.side = d.get('side', 'back'); s.w, s.h = d['size']; b = s.b = d.get('border', 0); s.Q = 1.4; q = s.Q; s.pw, s.ph = int((s.w+2*b)*q), int((s.h+2*b)*q); rad = d.get('radius', 0)
+        s.d, s.R = d, R; s.t0, s.t1 = d['t0'], d['t1']; s.side = d.get('side', 'back'); s.mv = [dict(m, t0=R.T(m['at'])) for m in d.get('moves', [])]; s.w, s.h = d['size']; b = s.b = d.get('border', 0); s.Q = 1.4; q = s.Q; s.pw, s.ph = int((s.w+2*b)*q), int((s.h+2*b)*q); rad = d.get('radius', 0)
         s.mask = rounded(s.pw, s.ph, int((rad + (b if rad else 0))*q)) if rad else np.ones((s.ph, s.pw), np.float32); s.mask = np.pad(s.mask, 2); p = int(60*q); sh = np.pad(s.mask, p); s.shadow = cv2.GaussianBlur(sh, (0, 0), d.get('shadow_blur', 20)*q); s.pad = p; s.fix = None
     def tex(s, t):
         T = s.d['tex']; q = s.Q; fx, fy = s.d.get('crop', [.5, .5])
@@ -142,10 +143,25 @@ class Card:
         r = np.dstack([o*a[..., None], a])
         if 'frame' in T or 'file' in T: s.fix = r
         return r
+    def pose(s, t, anchor, dx=0, dy=0):
+        """where the card is, without its arrival and exit. "moves": [{"at","dur","anchor","pos","rot","scale","arc","side"}] carries the SAME card from one place to the next (palm -> beside the head -> photo ring)"""
+        d = s.d; P = anchor(d, t) @ np.array([[1, 0, dx], [0, 1, dy], [0, 0, 1.]]); r = d.get('rot', 0); z = 1.
+        if not s.mv: return P @ rotm(r)
+        g = lambda M: (M[0, 2], M[1, 2], math.hypot(M[0, 0], M[1, 0]), math.degrees(math.atan2(M[1, 0], M[0, 0]))); x, y, k, a = g(P)
+        for m in s.mv:
+            w = ease((t-m['t0'])*FPS/m.get('dur', 14), m.get('curve', 'io5'))
+            if w <= 0: continue
+            X, Y, K, A = g(anchor(dict(d, anchor=m.get('anchor', d.get('anchor', 'head')), pos=m.get('pos', d.get('pos', [0, 0]))), t)); b = m.get('arc', 0)*math.sin(math.pi*w)*ctx_k(anchor, K, k); x, y = x + (X-x)*w, y + (Y-y)*w - b; k = k*(K/k)**w; a += (A-a)*w; r += (m.get('rot', 0)-r)*w; z = z*(m.get('scale', 1.)/z)**w
+        return np.array([[1, 0, x], [0, 1, y], [0, 0, 1.]]) @ rotm(a+r, k*z)
+    def side_at(s, t):
+        o = s.side
+        for m in s.mv:
+            if 'side' in m and ease((t-m['t0'])*FPS/m.get('dur', 14), 'io') >= .5: o = m['side']
+        return o
     def paints(s, t, ctx):
         d = s.d
         if t < s.t0 or t > s.t1 + .28: return []
-        u = (t-s.t0)*FPS; v = (t-s.t1)*FPS; kin = d.get('in', 'expose'); K = 6 if u < 14 or v > -1 else 1; tex = s.tex(t); A = np.zeros((ctx.h, ctx.w, 4), np.float32); box = None; SB = np.zeros((ctx.h, ctx.w), np.float32); ex = 0.
+        u = (t-s.t0)*FPS; v = (t-s.t1)*FPS; kin = d.get('in', 'expose'); K = 14 if u < 14 or v > -1 or any(-1 < (t-m['t0'])*FPS < m.get('dur', 14)+1 for m in s.mv) else 1; side = s.side_at(t); tex = s.tex(t); A = np.zeros((ctx.h, ctx.w, 4), np.float32); box = None; SB = np.zeros((ctx.h, ctx.w), np.float32); ex = 0.
         for k in range(K):
             j = ((k+.5)/K - .5)*ctx.shutter if K > 1 else 0; tk = t + j/FPS; uk, vk = max(0, u+j), v+j; sc, dy, dx, ry, op = 1, 0, 0, d.get('ry', 0), 1
             if kin == 'expose': sc = .93 + .07*ease(uk/8, 'out3'); op = 1
@@ -158,21 +174,21 @@ class Card:
                 elif ko == 'fade': op *= 1-ease(vk/7, 'lin')
                 elif ko == 'fly': dx += d.get('odist', 700)*e
                 elif ko == 'cut': op = 0
-            fl = d.get('float', 1); tt = tk - s.t0; rot = d.get('rot', 0) + .7*fl*math.sin(tt*1.7 + d.get('rot', 0)); ry += 2.5*fl*math.sin(tt*1.3+1); dy += 5*fl*math.sin(tt*1.9)
-            B = ctx.anchor(d, tk) @ np.array([[1, 0, dx], [0, 1, dy], [0, 0, 1.]]) @ rotm(rot) @ tilt3d(d.get('rx', 0), ry) @ rotm(0, sc/s.Q)
+            fl = d.get('float', 1); tt = tk - s.t0; rot = .7*fl*math.sin(tt*1.7 + d.get('rot', 0)); ry += 2.5*fl*math.sin(tt*1.3+1); dy += 5*fl*math.sin(tt*1.9)
+            B = s.pose(tk, ctx.anchor, dx, dy) @ rotm(rot) @ tilt3d(d.get('rx', 0), ry) @ rotm(0, sc/s.Q)
             M = B @ np.array([[1, 0, -s.pw/2-2], [0, 1, -s.ph/2-2], [0, 0, 1.]]); r = warp_into(A, tex, M, op/K, 'add')
             so = d.get('shadow', .38)
             if so and k == K//2: warp_into(SB, s.shadow, ctx.k_off(0, 14) @ B @ np.array([[1, 0, -s.pw/2-2-s.pad], [0, 1, -s.ph/2-2-s.pad], [0, 0, 1.]]), op*so, 'over')
             if r: box = r if box is None else (min(box[0], r[0]), min(box[1], r[1]), max(box[2], r[2]), max(box[3], r[3]))
         if box is None: return []
         o = []; q = int(75*ctx.k); X0, Y0, X1, Y1 = max(0, box[0]-q), max(0, box[1]-q), min(ctx.w, box[2]+q), min(ctx.h, box[3]+q)
-        if d.get('shadow', .38): o.append(Paint(np.zeros(3, np.float32), SB[Y0:Y1, X0:X1], 'normal', s.side, (X0, Y0, X1, Y1)))
+        if d.get('shadow', .38): o.append(Paint(np.zeros(3, np.float32), SB[Y0:Y1, X0:X1], 'normal', side, (X0, Y0, X1, Y1)))
         x0, y0, x1, y1 = box; P = A[y0:y1, x0:x1]; rgb, a = P[..., :3], np.minimum(P[..., 3], 1)
         if kin == 'expose': f = [1., .72, .38, .16, .05][int(u)] if u < 5 else 0.; rgb = rgb + (a[..., None] - rgb)*f     # white first frame that falls down to the picture
         gl = d.get('glow')
         if gl and u < 16:       # coloured flash that dies off
-            f = (1-u/16)**2; g = cv2.GaussianBlur(np.pad(a, 0), (0, 0), 30*ctx.k); G = np.zeros((Y1-Y0, X1-X0), np.float32); G[y0-Y0:y1-Y0, x0-X0:x1-X0] = a; G = cv2.GaussianBlur(G, (0, 0), 28*ctx.k)*f*.9; o.append(Paint(hexrgb(gl), G, 'add', s.side, (X0, Y0, X1, Y1))); rgb = rgb + (hexrgb(gl)*a[..., None]*1.0 - rgb)*f*.55
-        o.append(Paint(rgb, a, 'normal', s.side, box, True)); return o
+            f = (1-u/16)**2; g = cv2.GaussianBlur(np.pad(a, 0), (0, 0), 30*ctx.k); G = np.zeros((Y1-Y0, X1-X0), np.float32); G[y0-Y0:y1-Y0, x0-X0:x1-X0] = a; G = cv2.GaussianBlur(G, (0, 0), 28*ctx.k)*f*.9; o.append(Paint(hexrgb(gl), G, 'add', side, (X0, Y0, X1, Y1))); rgb = rgb + (hexrgb(gl)*a[..., None]*1.0 - rgb)*f*.55
+        o.append(Paint(rgb, a, 'normal', side, box, True)); return o
 
 class Carousel:
     """photos on a cylinder around the person. {"type":"carousel","frames":[...],"radius":430,"card":[250,330],"spin":deg per s,"pitch":7}. The far half is painted behind the person, the near half in front."""
@@ -194,7 +210,7 @@ class Carousel:
         st = 1; X, Y = np.meshgrid((np.arange(x0, x1, st)-cx)/z, (np.arange(y0, y1, st)-cy)/z); D = s.d.get('dist', 1500.); p = math.radians(s.d.get('pitch', 7)); cp, sp = math.cos(p), math.sin(p); fx, fy = (X/D).astype(np.float32), (Y/D).astype(np.float32)
         dx, dy, dz = fx, fy*cp + sp, cp - fy*sp; oy, oz = -D*sp, -D*cp; a = dx*dx + dz*dz; b = dz*oz; c = oz*oz - s.r*s.r; disc = b*b - a*c; ok = disc > 0; q = np.sqrt(np.maximum(disc, 0)); o = []
         sp0 = s.d.get('spin', 70); phase = lambda tt: s.d.get('phase', 0) + sp0*(tt-s.t0) + 150*(ease((tt-s.t0)/.9, 'out3') - 1)     # fast start, then a steady turn
-        K = 5
+        K = 9
         for sgn, side in ((1, 'back'), (-1, 'front')):
             L = (-b + sgn*q)/a; hx, hy, hz = L*dx, oy + L*dy, oz + L*dz; th = np.arctan2(hx, -hz); my = ((hy/s.hh + .5)*s.ah).astype(np.float32); acc = 0
             for k in range(K):
@@ -217,6 +233,7 @@ class Pill:
         return [Paint(np.zeros(3, np.float32), S[e[1]:e[3], e[0]:e[2]], 'normal', s.d.get('side', 'front'), e), Paint(A[r[1]:r[3], r[0]:r[2], :3], A[r[1]:r[3], r[0]:r[2], 3], 'normal', s.d.get('side', 'front'), r, True)]
 KINDS = dict(text=Text, card=Card, carousel=Carousel, pill=Pill)
 
+def ctx_k(anchor, a, b): return (a+b)/2
 def lay(img, p, keep=None):
     """blends a Paint into img. keep = (1 - person alpha) for things that are behind the person"""
     x0, y0, x1, y1 = p.box; v = img[y0:y1, x0:x1]; a = p.a if keep is None else p.a*keep[y0:y1, x0:x1]; a = a[..., None]
@@ -224,3 +241,10 @@ def lay(img, p, keep=None):
     elif p.blend == 'add': v += (1-np.minimum(v, 1))*p.rgb*a             # screen
     elif p.premul: v += (p.rgb*(1 if keep is None else keep[y0:y1, x0:x1][..., None])) - v*a
     else: v += (p.rgb - v)*a
+def closed(X):
+    """fills a hole from its rim inwards: shrink the picture until the hole is gone, then bring only the missing part back up. X = rgb + weight"""
+    w = np.clip((X[..., 3:]-.6)/.4, 0, 1); P = [np.dstack([X[..., :3]*w, w])]
+    while min(P[-1].shape[:2]) > 3: P.append(cv2.pyrDown(P[-1]))
+    o = P[-1][..., :3]/np.maximum(P[-1][..., 3:], 1e-4)
+    for q in P[-2::-1]: u = cv2.pyrUp(o, dstsize=(q.shape[1], q.shape[0])); w = np.clip(q[..., 3:], 0, 1); o = q[..., :3] + u*(1-w)
+    return o

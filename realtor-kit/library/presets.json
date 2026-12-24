@@ -1,0 +1,29 @@
+{
+ "how": "Copy a block into edit.json and change the words, the times and the source points. Word times such as \"privacy-4f\" need that word in the speech. designs/parts.jpg and designs/links.jpg show what they look like.",
+ "layers": {
+  "hero_word": {"about": "the main type of the style, behind the head, white in Difference", "type": "text", "at": "privacy-4f", "out": "want-1f", "anchor": "head", "says": ["more", "privacy"], "stagger": 0.8, "out_fx": "up", "lines": [{"t": "more", "font": "light", "size": 92, "dx": -205, "dy": -118}, {"t": "privacy", "font": "bold", "w": 600, "dy": 22, "blend": "diff", "delay": 7}]},
+  "hero_number": {"about": "with raised fingers", "type": "text", "at": "five-3f", "out": "the-3f", "in": "rise", "dist": 170, "out_fx": "up", "anchor": "head", "lines": [{"t": "5 minutes", "font": "bold", "w": 640, "dy": 12, "blend": "diff"}]},
+  "hero_serif": {"about": "the emotional line, on the chest, one per reel", "type": "text", "at": "good-3f", "out": "good+30f", "anchor": "chest", "side": "front", "pos": [0, 290], "lines": [{"t": "a good one.", "font": "serif", "w": 700, "track": -35, "color": "#ffffff", "shadow": 0.45}]},
+  "place_in_sky": {"about": "rises from behind the tree line, turns black on a white sky by itself", "type": "text", "at": "Lakeside-3f", "out": "Lakeside+22f", "anchor": "screen", "pos": [540, 640], "in": "rise", "dist": 230, "stagger": 1.0, "lines": [{"t": "Lakeside", "font": "bold", "w": 820, "blend": "diff"}]},
+  "room_on_ceiling": {"about": "already on the ceiling when the camera arrives; needs a plane", "type": "text", "at": "drop+3b-14f", "out": "drop+6b", "shot": "kitchen", "anchor": "plane:kitchen", "in": "cut", "out_fx": "hold", "stagger": 0, "sfx": "flick", "sfx_at": "drop+3b+6f", "lines": [{"t": "the", "font": "lightitalic", "size": 135, "dy": -35, "dx": -150}, {"t": "KITCHEN", "font": "bolditalic", "size": 185, "dy": 125, "color": "$accent"}]},
+  "card_on_palm": {"about": "pops on the open hand, travels beside the head, then folds into the photo ring", "type": "card", "at": "the#2-4f", "out": "backyard+1f", "anchor": "hand_l", "side": "front", "pos": [-10, -215], "tex": {"video": [530, 0.74]}, "size": [190, 320], "radius": 22, "border": 8, "rot": -4, "in": "pop", "out_fx": "shrink", "moves": [{"at": "renovated-5f", "dur": 17, "anchor": "head", "pos": [-322, 215], "rot": -5, "scale": 1.14, "arc": 60, "side": "back"}, {"at": "backyard-7f", "dur": 10, "anchor": "chest", "pos": [-150, 110], "rot": 0, "scale": 0.55, "side": "back"}]},
+  "photo_ring": {"about": "both hands open; far half behind the body", "type": "carousel", "at": "backyard-3f", "out": "trees+3f", "anchor": "chest", "pos": [0, 110], "frames": [805, 885, 845, 505, 215, 865, 160, 910], "radius": 390, "card": [190, 255], "spin": 62, "pitch": 7},
+  "map_card": {"about": "behind the head; give it an id so that a mapcard link can grow it to the full frame", "type": "card", "id": "mapcard", "at": "downtown-6f", "out": "welcome+12f", "anchor": "head", "pos": [0, -120], "size": [560, 600], "radius": 44, "border": 0, "rot": -2, "in": "rise", "out_fx": "shrink", "glow": "#2fd6c8", "tex": {"map": {"file": "map.png", "center": [0.552, 0.425], "pins": [{"x": 0.552, "y": 0.275, "label": "Lakeside"}, {"x": 0.548, "y": 0.5685, "label": "Downtown", "dx": -34}], "line": [[0.552, 0.275], [0.548, 0.5685]]}}},
+  "pill_button": {"about": "the one action at the end", "type": "pill", "at": "drop+26b", "out": "end", "anchor": "screen", "pos": [540, 1215], "text": "Send me a message", "size": 40, "font": "bold", "fill": "#2b373b", "ink": "#ffffff", "pulse": 0.93, "sfx": "button"},
+  "word_that_stays_sky": {"about": "stands still while the world changes behind it, once per reel", "type": "text", "at": "drop+19b+4f", "out": "drop+24b-17f", "anchor": "screen", "pos": [640, 400], "in": "rise", "over": true, "side": "front", "out_fx": "up", "lines": [{"t": "all this", "font": "lightitalic", "size": 92, "dy": -80, "blend": "diff"}, {"t": "privacy", "font": "bold", "w": 460, "dy": 30, "blend": "diff"}]}
+ },
+ "links": {
+  "through_the_front_door": {"kind": "portal", "plane": "door", "poly": [[290, 556], [400, 548], [400, 790], [290, 790]], "door": [[290, 556], [400, 548], [400, 790], [290, 790]], "hinge": "left", "glow": 0.35, "zb": 0.40, "out": 16, "in": 12},
+  "out_of_the_patio_door": {"kind": "portal", "plane": "french", "poly": [[305, 582], [429, 585], [429, 743], [305, 748]], "glow": 0.30, "zb": 0.34, "out": 14, "in": 12},
+  "wide_to_detail": {"kind": "match", "a": [[458, 645], [575, 645]], "b": [[126, 554], [610, 554]], "fade": [0.25, 0.55], "out": 9, "in": 12},
+  "next_to_it": {"kind": "pan", "dir": "left", "dy": 0, "out": 8, "in": 12},
+  "past_the_door_jamb": {"kind": "truck", "dir": "right", "out": 8, "in": 13},
+  "ground_to_drone": {"kind": "crane", "key": 0.86, "horizon": 592, "rise": 0.26, "top": 30, "out": 8, "in": 16},
+  "drone_to_agent": {"kind": "cranedown", "out": 8, "in": 15},
+  "house_to_agent": {"kind": "dive", "a": [349, 643], "b": [430, 600], "za": 3.4, "zb": 0.62, "zbn": 0.56, "ny": 210, "fade": [0.26, 0.52], "out": 8, "in": 13},
+  "past_the_agent": {"kind": "dive", "a": [500, 600], "b": [345, 670], "za": 3.0, "zb": 0.60, "zan": 6.5, "an": [215, 820], "nfade": [0.50, 0.80], "fade": [0.30, 0.52], "out": 10, "in": 14},
+  "card_becomes_map": {"kind": "mapcard", "layer": "mapcard", "out": 7, "in": 8},
+  "pin_opens": {"kind": "iris", "pin": 0, "zb": 0.6, "out": 7, "in": 10},
+  "trees_drop_to_end_card": {"kind": "crane", "key": 0.60, "horizon": 256, "rise": 0, "grow": 0.2, "dissolve": 0.55, "out": 11, "in": 15}
+ }
+}

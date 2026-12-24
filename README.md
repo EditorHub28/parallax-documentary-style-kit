@@ -3,7 +3,7 @@
 Two kits in one repository. Pick by what you have in your hands:
 
 - `kit/`: photos and a script, nobody on camera. Makes a 2.5D parallax documentary. The rest of this page is about it.
-- `realtor-kit/`: a clip of an agent or business owner who talks to the camera. Makes the "realtor walk and talk" reel: Helvetica in Difference blend behind the head, cards on the palm, photo ring around the body, words on ceilings, whips, sound on the frame. Start with `realtor-kit/SKILL.md`.
+- `realtor-kit/`: a clip of an agent or business owner who talks to the camera. Makes the "realtor walk and talk" reel: Helvetica in Difference blend behind the head, cards on the palm, photo ring around the body, words on ceilings, scenes joined by one flying camera, layered sound on the frame. Start with `realtor-kit/SKILL.md`; ready designs, links and the sound catalogue are in `realtor-kit/library/`.
 
 ## kit/, the parallax documentary
 

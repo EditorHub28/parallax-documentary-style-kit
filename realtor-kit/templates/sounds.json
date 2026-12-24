@@ -1,111 +1,139 @@
 {
- "type": [
-  {
-   "f": "sfx/whoosh_light.mp3",
-   "peak": 0.7,
-   "pre": 0.35,
-   "dur": 0.75,
-   "gain": -20,
-   "fade_in": 0.05
-  }
+ "_all": {"norm": "phone"},
+ "link_dive": [
+  {"stack": [{"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -19, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2},
+             {"f": "sfx/4-granular-move/speed_transform.wav", "peak": 0.44, "gain": -24, "pre": 0.34, "dur": 0.8, "len": 0.6, "fit": 1.1, "fade_in": 0.08, "fade_out": 0.2, "pan": "move"},
+             {"f": "sfx/foley/low_sweep.mp3", "peak": 1.03, "gain": -30, "pre": 0.6, "dur": 1.5, "lp": 160, "fade_in": 0.2, "fade_out": 0.6, "vary": false}]}
  ],
- "hit": [
-  {
-   "f": "sfx/hit.mp3",
-   "peak": 0.03,
-   "dur": 0.9,
-   "gain": -17,
-   "fade_out": 0.5,
-   "lp": 900,
-   "vary": true
-  }
+ "link_dive@hook": [
+  {"stack": [{"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -19, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2},
+             {"f": "sfx/4-granular-move/gran_move_35.wav", "peak": 0.93, "gain": -25, "pre": 0.6, "dur": 0.8, "hp": 300, "fade_in": 0.25, "fade_out": 0.15, "pan": [-0.3, 0.3]},
+             {"f": "sfx/foley/low_sweep.mp3", "peak": 1.03, "gain": -28, "pre": 0.6, "dur": 1.5, "lp": 160, "fade_in": 0.2, "fade_out": 0.6, "vary": false},
+             {"f": "sfx/1-camera/cam_flick.wav", "peak": 0.18, "gain": -25, "pre": 0.07, "dur": 0.16, "fade_out": 0.03, "at": 0.17}]}
  ],
- "whip": [
-  {
-   "f": "sfx/whip.mp3",
-   "peak": 0.38,
-   "dur": 0.95,
-   "gain": -13,
-   "fade_out": 0.35
-  },
-  {
-   "f": "sfx/whoosh_air.mp3",
-   "peak": 0.76,
-   "pre": 0.36,
-   "dur": 0.8,
-   "gain": -13,
-   "fade_in": 0.05
-  }
+ "link_dive@first_room": [
+  {"stack": [{"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -17, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2},
+             {"f": "sfx/1-camera/cam_flash.wav", "peak": 0.31, "gain": -16, "pre": 0.2, "dur": 0.95, "fade_out": 0.3, "vary": false},
+             {"f": "sfx/2-impact/hit_impact_nofx.wav", "peak": 0.05, "gain": -23, "pre": 0.05, "dur": 1.1, "fade_in": 0.002, "fade_out": 0.7, "vary": false},
+             {"f": "sfx/2-impact/impact_sub_drop.wav", "peak": 0.02, "gain": -28, "pre": 0.02, "dur": 2.4, "lp": 140, "fade_out": 1.2, "vary": false}], "dip": 5, "back": 0.45}
  ],
- "flash": [
-  {
-   "f": "sfx/shutter.mp3",
-   "peak": 0.24,
-   "dur": 0.36,
-   "gain": -17,
-   "vary": false
-  }
+ "link_mapcard": [
+  {"stack": [{"f": "sfx/foley/map_rustle.mp3", "peak": 0.56, "gain": -22, "pre": 0.4, "dur": 0.75, "fade_in": 0.1, "fade_out": 0.2},
+             {"f": "sfx/4-granular-move/speed_transform.wav", "peak": 0.44, "gain": -25, "pre": 0.34, "dur": 0.8, "len": 0.6, "fit": 1.1, "fade_in": 0.08, "fade_out": 0.2, "pan": "move"},
+             {"f": "sfx/foley/low_sweep.mp3", "peak": 1.03, "gain": -32, "pre": 0.6, "dur": 1.5, "lp": 160, "fade_in": 0.2, "fade_out": 0.6, "vary": false}]}
+ ],
+ "link_iris": [
+  {"stack": [{"f": "sfx/4-granular-move/gran_move_52.wav", "peak": 0.36, "gain": -26, "pre": 0.25, "dur": 0.7, "fade_in": 0.05, "fade_out": 0.2},
+             {"f": "sfx/1-camera/cam_click_ring.wav", "peak": 0.12, "gain": -22, "pre": 0.05, "dur": 0.5, "fade_out": 0.3, "at": 0.02, "vary": false},
+             {"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -25, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2}]}
+ ],
+ "link_crane": [
+  {"stack": [{"f": "sfx/foley/whoosh_long.mp3", "peak": 0.98, "gain": -18, "pre": 0.5, "dur": 1.7, "len": 1.25, "fit": 1.6, "fade_in": 0.1, "fade_out": 0.5, "vary": false},
+             {"f": "sfx/4-granular-move/gran_move_35.wav", "peak": 0.93, "gain": -26, "pre": 0.6, "dur": 0.8, "hp": 300, "fade_in": 0.25, "fade_out": 0.15, "pan": [0.3, -0.3]},
+             {"f": "sfx/foley/low_sweep.mp3", "peak": 1.03, "gain": -28, "pre": 0.6, "dur": 1.5, "lp": 160, "fade_in": 0.2, "fade_out": 0.6, "vary": false}]}
+ ],
+ "link_crane@card": [
+  {"stack": [{"f": "sfx/foley/whoosh_long.mp3", "peak": 0.98, "gain": -19, "pre": 0.5, "dur": 1.7, "len": 1.25, "fit": 1.6, "fade_in": 0.1, "fade_out": 0.5, "vary": false},
+             {"f": "sfx/1-camera/cam_flash.wav", "peak": 0.31, "gain": -18, "pre": 0.2, "dur": 0.95, "fade_out": 0.3, "vary": false, "at": 0.1},
+             {"f": "sfx/2-impact/hit_impact_nofx.wav", "peak": 0.05, "gain": -25, "pre": 0.05, "dur": 1.1, "fade_in": 0.002, "fade_out": 0.7, "vary": false, "at": 0.1}], "dip": 4, "back": 0.5}
+ ],
+ "link_cranedown": [
+  {"stack": [{"f": "sfx/foley/air_suck.mp3", "peak": 1.0, "gain": -22, "pre": 0.75, "dur": 1.3, "len": 1.0, "fit": 1.3, "fade_in": 0.15, "fade_out": 0.3},
+             {"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -24, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2, "at": 0.04},
+             {"f": "sfx/4-granular-move/gran_move_5.wav", "peak": 0.32, "gain": -29, "pre": 0.3, "dur": 0.6, "hp": 300, "fade_in": 0.1, "fade_out": 0.15, "pan": [-0.3, 0.3]}]}
+ ],
+ "link_portal": [
+  {"stack": [{"f": "sfx/foley/whoosh_close.mp3", "peak": 0.32, "gain": -17, "pre": 0.25, "dur": 0.6, "len": 0.5, "fit": 0.75, "fade_out": 0.2},
+             {"f": "sfx/foley/whoosh_long.mp3", "peak": 0.98, "gain": -22, "pre": 0.5, "dur": 1.7, "len": 1.25, "fit": 1.6, "fade_in": 0.1, "fade_out": 0.5, "vary": false}]}
+ ],
+ "link_portal@front_door": [
+  {"stack": [{"f": "sfx/foley/door_latch.mp3", "peak": 0.13, "gain": -16, "pre": 0.05, "dur": 0.3, "at": -0.47, "fade_out": 0.1, "vary": false},
+             {"f": "sfx/foley/whoosh_close.mp3", "peak": 0.32, "gain": -15, "pre": 0.25, "dur": 0.6, "at": -0.08, "fade_out": 0.2, "vary": false},
+             {"f": "sfx/foley/whoosh_long.mp3", "peak": 0.98, "gain": -21, "pre": 0.5, "dur": 1.7, "len": 1.25, "fit": 1.6, "fade_in": 0.1, "fade_out": 0.5, "vary": false, "at": 0.03},
+             {"f": "sfx/foley/low_sweep.mp3", "peak": 1.03, "gain": -30, "pre": 0.6, "dur": 1.5, "lp": 160, "fade_in": 0.2, "fade_out": 0.6, "vary": false}]}
+ ],
+ "link_portal@patio": [
+  {"stack": [{"f": "sfx/foley/patio_door.mp3", "peak": 0.37, "gain": -15, "pre": 0.2, "dur": 1.05, "at": -0.33, "fade_out": 0.35, "vary": false},
+             {"f": "sfx/foley/whoosh_long.mp3", "peak": 0.98, "gain": -19, "pre": 0.5, "dur": 1.7, "len": 1.25, "fit": 1.6, "fade_in": 0.1, "fade_out": 0.5, "vary": false},
+             {"f": "sfx/foley/low_sweep.mp3", "peak": 1.03, "gain": -30, "pre": 0.6, "dur": 1.5, "lp": 160, "fade_in": 0.2, "fade_out": 0.6, "vary": false}]}
+ ],
+ "link_match": [
+  {"stack": [{"f": "sfx/4-granular-move/speed_transform.wav", "peak": 0.44, "gain": -18, "pre": 0.34, "dur": 0.8, "len": 0.6, "fit": 1.1, "fade_in": 0.08, "fade_out": 0.2, "pan": "move"},
+             {"f": "sfx/foley/swish.mp3", "peak": 0.34, "gain": -19, "pre": 0.24, "dur": 0.5, "len": 0.36, "fit": 0.8, "fade_in": 0.03, "fade_out": 0.12},
+             {"f": "sfx/foley/low_sweep.mp3", "peak": 1.03, "gain": -31, "pre": 0.6, "dur": 1.5, "lp": 160, "fade_in": 0.2, "fade_out": 0.6, "vary": false}]}
+ ],
+ "link_match@stove": [
+  {"stack": [{"f": "sfx/4-granular-move/speed_transform.wav", "peak": 0.44, "gain": -17, "pre": 0.34, "dur": 0.8, "len": 0.6, "fit": 1.1, "fade_in": 0.08, "fade_out": 0.2, "pan": "move"},
+             {"f": "sfx/foley/swish.mp3", "peak": 0.34, "gain": -19, "pre": 0.24, "dur": 0.5, "len": 0.36, "fit": 0.8, "fade_in": 0.03, "fade_out": 0.12},
+             {"f": "sfx/foley/low_sweep.mp3", "peak": 1.03, "gain": -31, "pre": 0.6, "dur": 1.5, "lp": 160, "fade_in": 0.2, "fade_out": 0.6, "vary": false},
+             {"f": "sfx/foley/stove.mp3", "peak": 0.15, "gain": -17, "pre": 0.05, "dur": 0.3, "at": 0.36, "fade_out": 0.12, "vary": false}]}
+ ],
+ "link_pan": [
+  {"stack": [{"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -16, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2, "pan": "move"},
+             {"f": "sfx/4-granular-move/gran_move_5.wav", "peak": 0.32, "gain": -25, "pre": 0.3, "dur": 0.6, "hp": 300, "fade_in": 0.1, "fade_out": 0.15, "pan": "move"}]},
+  {"stack": [{"f": "sfx/foley/swish.mp3", "peak": 1.5, "gain": -17, "pre": 0.24, "dur": 0.5, "len": 0.36, "fit": 0.8, "fade_in": 0.03, "fade_out": 0.12, "pan": "move"},
+             {"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -19, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2, "pan": "move"},
+             {"f": "sfx/4-granular-move/speed_transform.wav", "peak": 0.44, "gain": -24, "pre": 0.34, "dur": 0.8, "len": 0.6, "fit": 1.1, "fade_in": 0.08, "fade_out": 0.2, "pan": "move"}]}
+ ],
+ "link_pan@sink": [
+  {"stack": [{"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -16, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2, "pan": "move"},
+             {"f": "sfx/4-granular-move/gran_move_5.wav", "peak": 0.32, "gain": -25, "pre": 0.3, "dur": 0.6, "hp": 300, "fade_in": 0.1, "fade_out": 0.15, "pan": "move"},
+             {"f": "sfx/foley/tap.mp3", "peak": 0.62, "gain": -24, "pre": 0.4, "dur": 1.15, "at": 0.36, "fade_in": 0.12, "fade_out": 0.45, "pan": -0.25, "vary": false}]}
+ ],
+ "link_truck": [
+  {"stack": [{"f": "sfx/foley/whoosh_close.mp3", "peak": 0.3, "gain": -16, "pre": 0.22, "dur": 0.55, "pan": "move", "at": -0.02, "fade_out": 0.2},
+             {"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -18, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2, "pan": "move"}]}
+ ],
+ "link_truck@bed": [
+  {"stack": [{"f": "sfx/foley/whoosh_close.mp3", "peak": 0.3, "gain": -16, "pre": 0.22, "dur": 0.55, "pan": "move", "at": -0.02, "fade_out": 0.2},
+             {"f": "sfx/foley/whoosh_air.mp3", "peak": 1.43, "gain": -18, "pre": 0.43, "dur": 0.95, "len": 0.8, "fit": 1.25, "fade_in": 0.05, "fade_out": 0.2, "pan": "move"},
+             {"f": "sfx/foley/bed_sheet.mp3", "peak": 3.45, "gain": -22, "pre": 0.4, "dur": 0.8, "at": 0.45, "fade_in": 0.12, "fade_out": 0.3, "pan": -0.2, "vary": false}]}
+ ],
+ "flick": [
+  {"f": "sfx/1-camera/cam_flick.wav", "peak": 0.18, "gain": -15, "pre": 0.07, "dur": 0.16, "fade_out": 0.03},
+  {"f": "sfx/1-camera/cam_clicks.wav", "peak": 0.14, "gain": -15, "pre": 0.06, "dur": 0.14, "fade_out": 0.04},
+  {"f": "sfx/1-camera/cam_click_ring.wav", "peak": 0.12, "gain": -16, "pre": 0.05, "dur": 0.28, "fade_out": 0.15},
+  {"f": "sfx/1-camera/cam_flick.wav", "peak": 0.18, "gain": -15, "pre": 0.07, "dur": 0.16, "fade_out": 0.03}
  ],
  "shutter": [
-  {
-   "f": "sfx/shutter.mp3",
-   "peak": 0.24,
-   "dur": 0.36,
-   "gain": -13
-  }
+  {"f": "sfx/1-camera/cam_flick.wav", "peak": 0.18, "gain": -20, "pre": 0.07, "dur": 0.16, "fade_out": 0.03}
+ ],
+ "flash": [
+  {"f": "sfx/1-camera/cam_flash.wav", "peak": 0.31, "gain": -18, "pre": 0.2, "dur": 0.95, "fade_out": 0.3, "vary": false}
  ],
  "pop": [
-  {
-   "f": "sfx/pop.mp3",
-   "peak": 0.03,
-   "dur": 0.18,
-   "gain": -14,
-   "fade_out": 0.05
-  }
+  {"stack": [{"f": "sfx/5-button-pop/gran_button_30.wav", "peak": 0.12, "gain": -25, "pre": 0.1, "dur": 0.42, "fade_out": 0.15},
+             {"f": "sfx/1-camera/cam_flick.wav", "peak": 0.18, "gain": -27, "pre": 0.07, "dur": 0.16, "fade_out": 0.03}]}
+ ],
+ "move": [
+  {"f": "sfx/foley/swish.mp3", "peak": 0.34, "gain": -22, "pre": 0.24, "dur": 0.5, "len": 0.36, "fit": 0.8, "fade_in": 0.03, "fade_out": 0.12},
+  {"f": "sfx/foley/swish.mp3", "peak": 2.78, "gain": -22, "pre": 0.24, "dur": 0.5, "len": 0.36, "fit": 0.8, "fade_in": 0.03, "fade_out": 0.12}
+ ],
+ "type": [
+  {"f": "sfx/foley/swish.mp3", "peak": 1.5, "gain": -26, "pre": 0.24, "dur": 0.5, "len": 0.36, "fit": 0.8, "fade_in": 0.03, "fade_out": 0.12},
+  {"f": "sfx/foley/swish.mp3", "peak": 2.78, "gain": -26, "pre": 0.24, "dur": 0.5, "len": 0.36, "fit": 0.8, "fade_in": 0.03, "fade_out": 0.12},
+  {"f": "sfx/4-granular-move/gran_glitch_tex5.wav", "peak": 0.26, "gain": -30, "pre": 0.2, "dur": 0.42, "hp": 500, "fade_in": 0.05, "fade_out": 0.12}
+ ],
+ "hit": [
+  {"f": "sfx/2-impact/hit_impact_nofx.wav", "peak": 0.05, "gain": -34, "pre": 0.05, "dur": 0.6, "fade_in": 0.002, "fade_out": 0.4, "vary": false}
  ],
  "sub": [
-  {
-   "f": "sfx/sub.mp3",
-   "peak": 0.47,
-   "pre": 0.12,
-   "dur": 1.6,
-   "gain": -19,
-   "fade_out": 0.8,
-   "vary": false
-  }
+  {"f": "sfx/2-impact/hit_impact_nofx.wav", "peak": 0.05, "gain": -30, "pre": 0.05, "dur": 1.1, "fade_in": 0.002, "fade_out": 0.7, "vary": false}
  ],
  "whoosh": [
-  {
-   "f": "sfx/whoosh_air.mp3",
-   "peak": 0.76,
-   "pre": 0.4,
-   "dur": 0.9,
-   "gain": -15,
-   "fade_in": 0.08
-  }
+  {"f": "sfx/foley/whoosh_long.mp3", "peak": 0.98, "gain": -23, "pre": 0.5, "dur": 1.7, "len": 1.25, "fit": 1.6, "fade_in": 0.15, "fade_out": 0.5, "vary": false}
+ ],
+ "count": [
+  {"f": "sfx/7-count-list/ompho_dropdown1.wav", "peak": 0.16, "gain": -22, "pre": 0.03, "dur": 0.72, "fade_out": 0.08, "vary": false}
  ],
  "riser": [
-  {
-   "f": "sfx/riser.mp3",
-   "peak": 2.49,
-   "pre": 1.6,
-   "dur": 1.68,
-   "gain": -12,
-   "fade_in": 0.5,
-   "fade_out": 0.06,
-   "vary": false
-  }
+  {"stack": [{"f": "sfx/3-riser/riser_granular.mp3", "peak": 2.22, "gain": -17, "pre": 1.6, "dur": 1.63, "fade_in": 1.35, "fade_out": 0.03, "vary": false},
+             {"f": "sfx/3-riser/glass_riser.wav", "peak": 1.1, "gain": -21, "pre": 0.6, "dur": 0.63, "fade_in": 0.4, "fade_out": 0.03, "vary": false}]}
  ],
  "bed": [
-  {
-   "f": "sfx/birds.mp3",
-   "peak": 6.0,
-   "pre": 0.0,
-   "dur": 5.6,
-   "gain": -28,
-   "fade_in": 0.4,
-   "fade_out": 0.8,
-   "vary": false
-  }
+  {"f": "sfx/foley/birds_wind.mp3", "peak": 3.0, "gain": -27, "pre": 1.0, "dur": 2.4, "fade_in": 0.03, "fade_out": 1.2, "vary": false}
+ ],
+ "bed_out": [
+  {"f": "sfx/foley/birds_wind.mp3", "peak": 37.9, "gain": -21, "pre": 1.0, "dur": 4.4, "fade_in": 0.35, "fade_out": 1.6, "vary": false}
  ]
 }

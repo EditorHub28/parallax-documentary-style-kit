@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """draft.py <project_dir> [--bpm 128] [--gap .6] [--force] : first edit.json made from prep.json and words.json. It is a start, not a finished edit.
 It removes long pauses, sets one hero word about every two seconds behind the head, changes the crop at every pause, lets captions run, and puts the
-shots without a person on the beat after the speech. It also prints a table with the moments when a hand is up: that is where a card belongs."""
+shots without a person on the beat after the speech, joined by camera moves (dive, pan, truck). A portal, a match or a crane needs an eye on the footage: see references/connected.md. It also prints a table with the moments when a hand is up: that is where a card belongs."""
 import json, os, sys, argparse, re
 from collections import Counter
 FPS = 30
@@ -58,7 +58,8 @@ def main():
         q = shot(src(t+.02)); z = Z[a % 3]; new = a and shot(src(t-.05))['i'] != q['i']
         S.append(dict(id=f's{a}', at=round(t, 3), sync=True, **({'bokeh': 6} if q['person'] else {}), **({'trans': ['whip_up', 'whip_left', 'whip_down', 'whip_right'][a % 4]} if new and a % 2 else {'flash': 'soft'} if new else {}), cam=[[0, z+.06, 0, 0, 0, 'out3'], [.4, z, 0, 0, 0, 'lin'], [6, z+.08, 0, 0, 0]]))
     used = {shot(src(c+.02))['i'] for c in C}; T = [q for q in P['shots'] if not q['person'] and q['i'] not in used and q['e']-q['s'] > 14]; b = 0
-    for a, q in enumerate(T): S.append(dict(id=f"t{q['i']}", at=f'drop+{b}b', **{'from': q['s']+2}, trans=['zoom', 'whip_left', 'cut', 'whip_up', 'whip_right'][a % 5], speed=[[0, 1.7], [.3, .85], [2, .8]], focus=[540, 950], cam=[[0, 1.05, 0, 0, 0, 'lin'], [1.4, 1.12, 0, 0, 0]])); b += 2 if a % 3 else 3
+    KIND = [dict(kind='dive', a=[P['w']/2, P['h']*.45], b=[P['w']/2, P['h']*.5], out=10, **{'in': 14}), dict(kind='pan', dir='left', out=8, **{'in': 12}), dict(kind='truck', dir='left', out=8, **{'in': 13}), dict(kind='dive', a=[P['w']/2, P['h']*.5], b=[P['w']/2, P['h']*.5], za=2.6, out=9, **{'in': 13}), dict(kind='pan', dir='right', out=8, **{'in': 12}), dict(kind='truck', dir='right', out=8, **{'in': 13})]
+    for a, q in enumerate(T): nb = 2 if a % 3 else 3; S.append(dict(id=f"t{q['i']}" if a else 'first_room', at=f'drop+{b}b', **{'from': q['s']+2}, link=KIND[a % len(KIND)], speed=round(min(.9, (q['e']-q['s']-4)/((nb*beat + .7)*FPS)), 2), focus=[540, 950], cam=[[-.4, 1.03, 0, 0, 0, 'lin'], [1.6, 1.11, 0, 0, 0]])); b += nb
     E = dict(vars=dict(accent='#fc96ee'), voice=V, music=dict(bpm=g.bpm, drop=round(end, 3)), grade=dict(contrast=.14, sat=.08, lift=.05, green_shift=6), captions=dict(size=50, font='bold'), shots=S, layers=L, end=f'drop+{b}b' if T else round(end+.3, 3)); json.dump(E, open(p + '/edit.json', 'w'), indent=1)
     print(f"{len(S)} shots, {len(L)} hero words, {end:.1f} s of speech" + (f', {len(T)} shots on the beat' if T else '')); print('hero:', ' | '.join(f"{h['t']:.1f} {h['text']}" for h in H))
     print('hands up (a card or a number belongs here):'); run = None
