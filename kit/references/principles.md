@@ -19,7 +19,8 @@ Working rules, not laws. Where a number was measured in this project it says so.
 ## Camera
 
 - A move needs a reason: push in to accuse or reveal, pull out to give scale, truck to change place.
-- Match direction across a cut, and carry one object over it.
+- Match direction AND speed across a cut, and carry one object over it.
+- Plan the path first, then place the pictures on it. Pictures first and links afterwards gives sixteen good shots that do not belong together.
 - Focus follows the thing being named.
 
 ## Cutting
@@ -35,6 +36,8 @@ Working rules, not laws. Where a number was measured in this project it says so.
 - Put bass in the impacts and keep them out of the speech band. Then they can be loud and the voice stays clear.
 - Every sound has a visible cause. No whoosh on something that does not move.
 - Reuse few sounds with different pitch and pan. Twenty different whooshes sound like a sample pack.
+- What irritates is the hard first 10 ms, the hiss above 3 kHz and the number of sounds. Fade every effect in, low-pass it, stay under about 60 a minute and 5 in any second. Measured on two versions of one ad: 106 a minute with starts of 23.7 dB in 10 ms was called irritating; 59 a minute with 15.8 dB was not.
+- Leave gaps. A hit is only big if the second before it is quiet.
 - Finish at -14 LUFS, true peak under -1 dBTP.
 
 ## Type

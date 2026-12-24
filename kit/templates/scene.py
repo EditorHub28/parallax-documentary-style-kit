@@ -17,8 +17,9 @@ def build():
     # 3 PRODUCT. bright, clean, less grain
     s3 = dict(t0=6.0, t1=9.0, camera=dict(pos=[[6.0, [540, 960, -1390], 'linear'], [6.8, [540, 960, -1500], 'land'], [9.0, [540, 960, -1430], 'linear']], focus=0., aperture=8.),
               layers=[img('plate3', 1700, 540, 930, 1700), rise(text('Your line here.', 400, 540, 400, 98, SERIF, fit=940, color=GREEN), 6.5, 90), img('product', 0, 540, 1215, 510)], grade=dict(contrast=1.03, bloom=.1, vignette=.16), grain=3.5)
-    # connected cuts: the object arrives early over the hook, the product arrives early over the place. More links (dive, join, match) in the style bible
-    truck(s1, s2, 3.0, dist=560, distB=210); carry(s1, s2, s2['layers'][1], 3.0, .40, (1500, 0, 0), 'linear')
-    truck(s2, s3, 6.0, dist=560, distB=210); carry(s2, s3, s3['layers'][2], 6.0, .40, (1500, 0, 0), 'linear')
+    # connected cuts: one smooth slide, and the next object is already on its way in. It arrives with no speed of its own, so nothing jumps at the cut.
+    # More links (dive, join, match) in the style bible. For a film with no cuts at all start from onetake.py
+    truck(s1, s2, 3.0, dist=560, distB=210); carry(s1, s2, s2['layers'][1], 3.0, 1.1, (1050, 0, 0))
+    truck(s2, s3, 6.0, dist=560, distB=210); carry(s2, s3, s3['layers'][2], 6.0, 1.1, (1050, 0, 0))
     print('cuts without a connection:', unconnected([s1, s2, s3]) or 'none')
     return dict(fps=30, size=[1080, 1920], dur=9.0, scenes=[s1, s2, s3], overlay=captions(W_, y=1470, size=58) if W_ else [])

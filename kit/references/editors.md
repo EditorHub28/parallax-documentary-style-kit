@@ -18,6 +18,10 @@ Source: Vane Motion, a rebuild of a MagnatesMedia intro (youtube.com/watch?v=6aO
 
 `engine/export_ae.py` writes a script that builds the comps, 3D layers, camera and keyframes from a scene file. File > Scripts > Run Script File. It has not been run in a real copy of After Effects yet.
 
+One take by hand: put every scene into ONE comp, 1200 to 1800 px apart on X, with one wall and one floor behind all of them. Animate only the camera null. Position keyframes at 50 / 50 influence, 1.4 to 1.9 s apart, separate dimensions, and start the next axis moving before the last one stops. In the Graph Editor (speed graph) the curve must be round hills that overlap. A spike or a flat zero is a jolt.
+
+For a picture that becomes a painting: precompose the live shot, place the precomp in the set at the size where it fills the camera, and fade a painted still (Find Edges on Multiply plus a warm Tint is a start) over it while the camera pulls out. Not tested by hand here; the kit does it with `engine/wake.py`.
+
 ## CapCut Pro
 
 Source: a CapCut parallax tutorial (youtube.com/watch?v=T8oJ1MG03XA). CapCut has no real camera, so depth is faked with scale.

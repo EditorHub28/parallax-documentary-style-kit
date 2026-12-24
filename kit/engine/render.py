@@ -17,7 +17,7 @@ W, H, ZOOM = 1080, 1920, 1500.0
 Image.MAX_IMAGE_PIXELS = None
 
 # ---------- easing: AE influence pairs (out of previous key, into this key), zero speed at both ends ----------
-EASE = dict(linear=None, soft=(33, 33), glide=(65, 65), drift=(20, 80), whip=(80, 85), land=(10, 90), launch=(85, 10),
+EASE = dict(linear=None, smooth=(50, 50), soft=(33, 33), glide=(65, 65), drift=(20, 80), whip=(80, 85), land=(10, 90), launch=(85, 10),
             pop=(.18, 1.32, .38, 1.0), inout=(50, 50), hold='hold', cont_in=(.7, 0, 1, .75), cont_out=(0, .25, .3, 1))
 def bez(x, p):
     x1, y1, x2, y2 = p
@@ -42,6 +42,10 @@ def val(v, t):
     if t <= v[0][0]: r = v[0][1]
     elif t >= v[-1][0]: r = v[-1][1]
     else:
+        if len(v) > 24:      # baked camera paths have thousands of keys: find the pair by halving
+            lo, hi = 0, len(v)-1
+            while hi-lo > 1: m = (lo+hi)//2; lo, hi = (lo, m) if v[m][0] >= t else (m, hi)
+            v = v[lo:hi+1]
         for a, b in zip(v, v[1:]):
             if a[0] <= t <= b[0]:
                 k = ease((t - a[0]) / max(1e-6, b[0] - a[0]), b[2] if len(b) > 2 else 'glide')

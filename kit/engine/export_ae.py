@@ -7,9 +7,19 @@ import numpy as np
 from PIL import Image, ImageFont
 import render as R
 Z = R.ZOOM
+def thin(v):
+    """baked paths have 60 keys a second. Keep only the ones After Effects needs to stay within 0.1 % of the range (0.05 at least)"""
+    a = np.array([np.atleast_1d(np.asarray(x[1], float)) for x in v]); t = np.array([x[0] for x in v], float); tol = np.maximum(.05, .001*(a.max(0)-a.min(0))); keep = {0, len(v)-1}; todo = [(0, len(v)-1)]
+    while todo:
+        i, j = todo.pop()
+        if j-i < 2 or t[j] <= t[i]: continue
+        u = ((t[i+1:j]-t[i])/(t[j]-t[i]))[:, None]; e = (np.abs(a[i+1:j]-(a[i]+(a[j]-a[i])*u))/tol).max(1); k = int(e.argmax())
+        if e[k] > 1: k += i+1; keep.add(k); todo += [(i, k), (k, j)]
+    return [v[k] for k in sorted(keep)]
 def keys(v, off, f=lambda x: x):
     """[[t, value, ease]] -> [[t, value, kind, x1, y1, x2, y2]]; kind/bezier describe how the key is ENTERED"""
     if not (isinstance(v, (list, tuple)) and v and isinstance(v[0], (list, tuple))): return f(v)
+    if len(v) > 24 and all((x[2] if len(x) > 2 else 'glide') == 'linear' for x in v): v = thin(v)
     o = []
     for i, k in enumerate(v):
         e = k[2] if len(k) > 2 else 'glide'; p = R.EASE.get(e, e) if isinstance(e, str) else e

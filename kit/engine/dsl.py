@@ -20,12 +20,12 @@ def text(s, z, sx, sy, cap, fnt=ANTON, fit=None, cam=REST, ss=1., **k):
     if fit and w > fit: size *= fit/w
     asc, desc = font(fnt, int(size*ss), k.get('wght')).getmetrics(); pad = int(size*ss*.45)+8; h = asc+desc+2*pad; mid = pad + (b[1]+b[3])/2000*size*ss
     p, kk = place(z, sx, sy, 1., cam); L = dict(type='text', text=s, font=fnt, size=size, ss=ss, pos=p, scale=kk, anchor=[.5, mid/h]); L.update(k); return L
-def rise(L, t, dist=120, d=.45, out=None, od=.22, e='land', fade=.16, blur=14, odist=0):
+def rise(L, t, dist=120, d=.55, out=None, od=.22, e='land', fade=.16, blur=14, odist=0):
     """in: moves up out of the layer in front while it sharpens. out: sinks or fades."""
     L['in'] = t-.02; L['dy'] = [[t, dist, 'linear'], [t+d, 0, e]]; L['opacity'] = [[t, 0, 'linear'], [t+fade, 1, 'soft']]; L['blur'] = [[t, blur, 'linear'], [t+d*.7, 0, 'soft']]
     if out: L['out'] = out+od; L['opacity'] += [[out, 1, 'linear'], [out+od, 0, 'soft']]; L['dy'] += [[out, 0, 'linear'], [out+od, odist, 'launch']] if odist else []
     return L
-def slam(L, t, d=.16, s0=1.9, out=None, od=.15):
+def slam(L, t, d=.22, s0=1.45, out=None, od=.15):
     """stamp: comes from the camera and hits. Put the sound peak on t."""
     b = L.get('scale', 1.) if L['type'] == 'text' else 1.; L['in'] = t-d; L['scale'] = [[t-d, b*s0, 'linear'], [t, b, 'launch'], [t+.07, b*1.03, 'soft'], [t+.16, b, 'soft']]; L['opacity'] = [[t-d, 0, 'linear'], [t-.03, 1, 'soft']]
     if out: L['out'] = out+od; L['opacity'] += [[out, 1, 'linear'], [out+od, 0, 'soft']]
@@ -41,8 +41,14 @@ def line(z, x0, y0, x1, y1, t, d=.25, color=(196, 32, 24), width=9, cam=REST, **
 LINKS = []                                       # (time, how) of every connected cut; unconnected() lists the rest
 def link(t, how): LINKS.append((round(float(t), 3), how))
 def unconnected(scenes): return [round(float(s['t0']), 2) for s in scenes[1:] if not any(abs(t-s['t0']) < .02 for t, _ in LINKS)]
-def truck(A, B, t, axis='dx', dist=620, sgn=1, do=.30, di=.55, distB=None, occ=None, occ_z=-1010, occ_w=2300, bright=1.):
-    """whip: camera A accelerates, camera B brakes in the same direction. occ='occl' adds a dark object across the lens; it reads as a black flash, so prefer dive / carry / join / match."""
+def truck(A, B, t, axis='dx', dist=560, sgn=1, do=.75, di=.95, distB=None):
+    """one smooth slide with the cut hidden in its fastest frame. It starts and stops with no jolt, and adds itself to a move that is still running."""
+    link(t, 'slide'); A['t1'] = B['t0'] = t; D = dist+(dist if distB is None else distB); T = do+di; J = lambda u: (lambda u: u*u*u*(10-15*u+6*u*u))(min(1., max(0., u)))
+    for S, a, b, off in ((A, t-do, t+1/30, 0.), (B, t-1/30, t+di, D)):
+        o = S['camera'].get(axis, 0.); g = (lambda s, o=o: val(o, s)); ks = o if isinstance(o, list) and o and isinstance(o[0], list) else []
+        lo, hi = min([a]+[k[0] for k in ks]), max([b]+[k[0] for k in ks]); n = int(round((hi-lo)*60)); S['camera'][axis] = [[lo+i/60, g(lo+i/60)+sgn*(D*J((lo+i/60-t+do)/T)-off), 'linear'] for i in range(n+2)]
+def whip(A, B, t, axis='dx', dist=620, sgn=1, do=.30, di=.55, distB=None, occ=None, occ_z=-1010, occ_w=2300, bright=1.):
+    """hard whip, for one or two shocks in a whole film. Camera A accelerates, camera B brakes in the same direction. occ='occl' adds a dark object across the lens; it reads as a black flash, so leave it out."""
     link(t, 'whip'); distB = dist if distB is None else distB; A['t1'] = B['t0'] = t; prev = A['camera'].get(axis) or []; prev = prev if prev and isinstance(prev[0], list) else []   # keep the braking keys of the cut before this one
     if prev and prev[-1][0] > t-do: gap = max(.02, t-prev[0][0]); k = gap/(prev[-1][0]-prev[0][0]+do); prev = [[prev[0][0]+(x[0]-prev[0][0])*k]+list(x[1:]) for x in prev]; do *= k   # short shot: squeeze both moves to fit
     A['camera'][axis] = prev + [[t-do, 0, 'linear'], [t, sgn*dist, 'cont_in']]; B['camera'][axis] = [[t, -sgn*distB, 'linear'], [t+di, 0, 'cont_out']]
@@ -94,7 +100,7 @@ def _pt(L, t, u=.5, v=.5):
         if q in L: p[i] += val(L[q], t)*(kk if i < 2 else 1)
     w = L['w']*val(L.get('scale', 1.), t); iw, ih = _size(L); ax, ay = L.get('anchor', [.5, .5]); r = val(L.get('rot', 0.), t); r = math.radians(float(r if np.ndim(r) == 0 else r[2])); x, y = (u-ax)*w*(-1 if L.get('flip') else 1), (v-ay)*w*ih/iw
     return p + [x*math.cos(r)-y*math.sin(r), x*math.sin(r)+y*math.cos(r), 0], w
-def dive(A, LA, B, LB, t, reg=(.5, .60, .20), regB=None, do=.50, di=.62, pw=2.1):
+def dive(A, LA, B, LB, t, reg=(.5, .60, .20), regB=None, do=1.2, di=1.2, pw=2.3):
     """match cut through an object. Camera A dives into LA until the region (u, v, width) fills the frame, camera B starts with the same region of LB filling the frame and pulls out.
     Use the same picture for LA and LB and the cut cannot be seen."""
     if A is not None and B is not None: link(t, 'dive')
@@ -106,15 +112,15 @@ def dive(A, LA, B, LB, t, reg=(.5, .60, .20), regB=None, do=.50, di=.62, pw=2.1)
             return np.array([q[0]-m[0]*d, q[1]-m[1]*d, q[2]-d]) - _extra(S0, s)
         fo = lambda s, S0=S0, L=L, a=a, b=b, sg=sg: (lambda e: val(S0['camera'].get('focus', 0.), s)*(1-e) + _pt(L, s)[0][2]*e)(min(1., 2.2*((s-a)/(b-a) if sg > 0 else 1-(s-a)/(b-a))))
         _splice(S, 'pos', a, b, f); _splice(S, 'focus', a, b, fo)
-def join(A, B, t, di=.6, start=None):
+def join(A, B, t, di=1.2, start=None):
     """no cut: camera B takes over from where camera A is and glides to its own path. The two scenes must share their background."""
     link(t, 'join'); s0 = _cam(A, t); v = (s0-_cam(A, t-.05))/.05; S0 = dict(B, camera=dict(B['camera'])); s0 = s0 if start is None else np.array(start, float); v = v if start is None else v*0
     def f(s): x = (s-t)/di; e = 1-(1-x)**3*(1+3*x) if x < 1 else 1.; return (s0+v*(s-t))*(1-e) + _cam(S0, s)*e - _extra(S0, s)
     _splice(B, 'pos', t, t+di, f)
-def match(A, LA, B, LB, t, di=.7):
+def match(A, LA, B, LB, t, di=1.3):
     """same object, new framing: camera B starts where LB covers exactly the pixels LA covered, then glides to its own path."""
     pa, wa = _pt(LA, t); ca = _cam(A, t); k = ZOOM/(pa[2]-ca[2]); sx, sy, sw = (pa[0]-ca[0])*k, (pa[1]-ca[1])*k, wa*k; pb, wb = _pt(LB, t); d = ZOOM*wb/sw; join(A, B, t, di, [pb[0]-sx*d/ZOOM, pb[1]-sy*d/ZOOM, pb[2]-d])
-def carry(A, B, L, t, do=.4, frm=(1500, 0, 0), e='land', op=None, n=60, **k):
+def carry(A, B, L, t, do=.9, frm=(1500, 0, 0), e='smooth', op=None, n=60, **k):
     """an object of scene B arrives early, over scene A, and is in exactly the same place on screen when the cut comes. frm = where it comes from, in screen px (x, y) and depth."""
     link(t, 'carry'); q = {a: b for a, b in L.items() if a not in ('dx', 'dy', 'dz', 'in', 'out', 'sway')}; r = math.radians(-_rz(B, t)); p = np.array(val(L['pos'], t), float); kk = (p[2]+ZOOM)/ZOOM
     for i, a in enumerate(('dx', 'dy', 'dz')):

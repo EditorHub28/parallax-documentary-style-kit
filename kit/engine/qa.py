@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""qa.py video.mp4 [sheet.jpg] [--box x,y,w,h] [--scene scene.py] : measures camera motion, holds, whips, black/flat frames and loudness, next to the numbers measured on the reference reels."""
+"""qa.py video.mp4 [sheet.jpg] [--box x,y,w,h] [--scene scene.py] [--mix mix.json] [--sfx stems/sfx.wav] : measures camera motion, smoothness, holds, black/flat frames, sound density and loudness, next to the numbers measured on the reference reels.
+Ends in PASS or FAIL. Limits: JERK, SFX and START below, with the videos they were measured on."""
 import sys, subprocess, json, numpy as np, cv2, concurrent.futures as cf
 REF = dict(speed=(2.5, 6.5), zoom=(1.5, 4.), frozen=(0, 27), lufs=(-15, -13.5), peak=(-9, -1.), hold=(0, 3.5))
+JERK = 15.          # change of picture speed per frame, 95th percentile. Reference one-take reel 6.9, an ad that felt smooth 8.9, an ad that felt jerky 42.6
+SFX = (70, 6)       # cues a minute, cues in the busiest second. Felt calm: 59 and 5. Irritated: 106 and 14
+START = 19.         # dB the hardest effects rise in 10 ms (sfx stem). Felt soft: 15.8. Irritated: 23.7
 def seg(a):
     cv2.setNumThreads(1); path, f0, f1, step, box = a; c = cv2.VideoCapture(path); c.set(cv2.CAP_PROP_POS_FRAMES, f0); prev = None; R = []
     for i in range(f0, f1):
@@ -52,11 +56,22 @@ def captions(path, scene):
         if k < 3 or near > .34 or share > .7: bad.append((round(t, 2), L['text'], f'{k:.1f}:1', f'{100*near:.0f}% too close'))
     u = m.unconnected(D['scenes']) if hasattr(m, 'unconnected') else []; return bad, u, len(W)
 if __name__ == '__main__':
-    a = sys.argv[1:]; box = scene = None; fail = []
+    a = sys.argv[1:]; box = scene = mix = stem = None; fail = []
+    if '--mix' in a: i = a.index('--mix'); mix = a[i+1]; del a[i:i+2]
+    if '--sfx' in a: i = a.index('--sfx'); stem = a[i+1]; del a[i:i+2]
     if '--scene' in a: i = a.index('--scene'); scene = a[i+1]; del a[i:i+2]
     if '--box' in a: i = a.index('--box'); box = tuple(map(int, a[i+1].split(','))); del a[i:i+2]
     m = measure(a[0], box)
     for k, v in m.items(): print(f"{k:8} {v}" + ('' if k not in REF or v is None else f"   {'ok ' if REF[k][0] <= v <= REF[k][1] else 'OUT'} target {REF[k]}"))
+    import smooth, cues; st, sv, sf = smooth.curve(a[0], box); ac = np.abs(np.diff(np.convolve(sv, np.ones(3)/3, 'same'))); jk = float(np.percentile(ac, 95)); mv = smooth.moves(st, sv, sf)
+    print(f"smooth   {jk:.1f}   {'ok ' if jk <= JERK else 'OUT'} target under {JERK:.0f} | {len(mv)} big moves" + (f", half of them longer than {np.median([x[1] for x in mv]):.2f} s, speeding up in {np.median([x[3] for x in mv]):.2f} s" if mv else ''))
+    if jk > JERK: at = [round(float(st[k+1]), 1) for k in np.argsort(-ac)]; fail.append(f'the picture jolts ({jk:.1f}, limit {JERK:.0f}). Worst near {sorted(dict.fromkeys(at[:40]))[:12]} s')
+    if mix:
+        M = json.load(open(mix)); p, b = cues.density(M['sfx'], M['dur']); print(f'sfx      {len(M["sfx"])} cues, {p:.0f} a minute, busiest second {b}')
+        if p > SFX[0] or b > SFX[1]: fail.append(f'too many sound effects: {p:.0f} a minute (limit {SFX[0]}), {b} in one second (limit {SFX[1]})')
+    if stem:
+        k = cues.attack(stem); print(f'starts   {k} dB in 10 ms')
+        if k > START: fail.append(f'sound effects start too hard: {k} dB in 10 ms (limit {START:.0f}). Add fade_in and lp')
     if m['dark']: fail.append(f"black on screen (start, seconds, worst): {m['dark']}")
     if scene:
         bad, u, n = captions(a[0], scene); print(f'captions {n} words checked, {len(bad)} hard to read')
