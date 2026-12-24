@@ -32,6 +32,7 @@ def main():
     while i < len(K):
         t = K[i][3]; win = [j for j in range(i, len(K)) if K[j][3] < t + g.every and shot(K[j][2]['s'])['person']]
         def sc(j): k = K[j][0]; return (30 if k in NUM or k[:1].isdigit() else 0) + (0 if k in STOP or len(k) < 3 else len(k)*(.45 if re.search('(ly|ing|ed)$', k) else 1)) + (2 if K[j][2]['w'][-1:] in '.,!?' else 0)
+        if not H and K[i][3] < 1: win = [j for j in win if K[j][3] < 1.25] or win          # the first big word has to come early
         win = [j for j in win if (not H or K[j][3] - H[-1]['t'] > (.45 if K[j][0] in NUM or K[j][0][:1].isdigit() else .75)*g.every) and sc(j) > 3.5]
         if not win: i += 1; continue
         j = max(win, key=sc); txt = [j]

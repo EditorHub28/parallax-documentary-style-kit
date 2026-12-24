@@ -66,7 +66,7 @@ class Render:
                     for h in s.P['hands'].get(str(i), []):
                         if (h[0] > s.P['head'][str(i)][0]) == bool(side): J.append(i); V.append(h[:4])
                 if len(J) > 3:
-                    V = np.array(V); R = np.arange(q['s'], q['e']); G = np.stack([gaussian_filter1d(np.interp(R, J, V[:, c]), 2.5, mode='nearest') for c in range(4)], 1)
+                    V = np.array(V); R = np.arange(q['s'], q['e']); G = np.stack([gaussian_filter1d(np.interp(R, J, V[:, c]), 3.5, mode='nearest') for c in range(4)], 1)
                     for j, i in enumerate(R): s.hand[(int(i), side)] = G[j]
     def interp(s, D, key, f):
         a, b = int(math.floor(f)), int(math.floor(f))+1; q = (lambda i: D.get(i) if key is None else D.get((i, key))); x, y = q(a), q(b); x = y if x is None else x; y = x if y is None else y; return None if x is None else x + (y-x)*(f-a)
@@ -132,7 +132,7 @@ class Render:
             if a in ('head', 'chest'):
                 h = s.interp(s.head, None, f0)
                 if h is None: X = np.array([W/2, H*.4, 1])
-                else: X = s.S @ [h[0], h[1] + (.235*(h[2]-h[1]) if a == 'chest' else 0), 1]
+                else: X = s.S @ [h[0], h[1] + ((h[5] if len(h) > 5 else .235*(h[2]-h[1])) if a == 'chest' else 0), 1]
                 if d.get('steady', a == 'head'): X[0] = X[0]*.55 + (W/2)*.45     # type keeps close to the middle of the frame and only leans towards the person
             Y = CC @ X; g = math.hypot(CC[0, 0], CC[1, 0]); g = 1 + (g-1)*d.get('follow', 1.); r = math.atan2(CC[1, 0], CC[0, 0]); return s.K @ np.array([[1, 0, Y[0]], [0, 1, Y[1]], [0, 0, 1.]]) @ fx.rotm(math.degrees(r), g) @ np.array([[1, 0, p[0]], [0, 1, p[1]], [0, 0, 1.]])
         return f
@@ -188,7 +188,7 @@ class Render:
         f = fx.font('regular', max(7, int(13*u))); dr.text((w-26*u, h-7*u), spec.get('credit', '(c) OpenStreetMap contributors'), font=f, fill=(70, 70, 70), anchor='rs'); return np.asarray(pil)[..., ::-1]
     def grade_lut(s):
         """contrast, richer colour, greens towards emerald, shadows a little cool, skin a little warmer"""
-        g = s.E.get('grade', {}); n = 33; v = np.linspace(0, 1, n, dtype=np.float32); b, gg, r = np.meshgrid(v, v, v, indexing='ij'); X = np.stack([r, gg, b], -1).reshape(-1, 3); c = g.get('contrast', .22); Y = X @ np.float32([.2126, .7152, .0722]); y2 = Y + c*(Y*Y*(3-2*Y) - Y); y2 = y2 + g.get('lift', 0)*(1-y2)*(1-y2); X = X*((y2+1e-4)/(Y+1e-4))[:, None]; Y = y2
+        g = s.E.get('grade', {}); n = 33; v = np.linspace(0, 1, n, dtype=np.float32); b, gg, r = np.meshgrid(v, v, v, indexing='ij'); X = np.stack([r, gg, b], -1).reshape(-1, 3); c = g.get('contrast', .22); Y = X @ np.float32([.2126, .7152, .0722]); y2 = Y + c*(Y*Y*(3-2*Y) - Y); X = X*((y2+1e-4)/(Y+1e-4))[:, None] + (g.get('lift', 0)*(1-y2)*(1-y2))[:, None]; Y = y2     # lift is added, not multiplied: multiplied it turns near-black cloth bright blue
         hsv = cv2.cvtColor(np.clip(X, 0, 1).reshape(1, -1, 3), cv2.COLOR_RGB2HSV)[0]; hh, ss = hsv[:, 0], hsv[:, 1]; band = lambda c0, wd: np.exp(-(((hh-c0+180) % 360 - 180)/wd)**2)*np.minimum(ss*2.2, 1); green, skin = band(105, 38), band(24, 20)
         sat = 1 + g.get('sat', .16) + g.get('green_sat', .05)*green - .10*skin; hsv[:, 0] = (hh + g.get('green_shift', 9)*green - g.get('skin_shift', 2.)*skin) % 360; hsv[:, 1] = np.clip(ss*sat, 0, 1); hsv[:, 2] = np.clip(hsv[:, 2]*(1 - g.get('green_dark', .06)*green), 0, 1); X = cv2.cvtColor(hsv.reshape(1, -1, 3), cv2.COLOR_HSV2RGB)[0]; Y = X @ np.float32([.2126, .7152, .0722]); sh = np.clip(1-Y*2.4, 0, 1)[:, None]*g.get('cool', .02); X = X + sh*np.float32([-.8, .1, 1]); return np.clip(X[:, ::-1], 0, 1).astype(np.float32)   # flat table, index = b,g,r ; value = BGR
     def grade(s, im8):
@@ -271,6 +271,8 @@ class Render:
             q = s.shot(g['a']+.02); person = q.get('sync'); b = min(g['b'], g['e'] + .28); o.append(dict(type='text', side='front', anchor='chest' if person else 'screen', pos=c.get('pos', [0, 0]) if person else c.get('pos_broll', [W/2, 1250]), **{'in': 'slide' if g['first'] else 'cut', 'out_fx': 'cut'}, stagger=0, dist=120, at=max(0, g['a'] - 1/FPS), out=b - 1/FPS, cap=True, follow=1, shadow=.5, steady=False, lines=[dict(t=g['t'].lower() if c.get('lower') else g['t'], font=c.get('font', 'bold'), size=c.get('size', 52), track=-40)]))
         return o
     def wi(s, w):
+        k, _, c = w.lower().partition('#'); I = [i for i, x in enumerate(s.ow) if x['k'] == k]       # a spoken "4" is the word, not second 4
+        if len(I) >= int(c or 1): return I[int(c or 1)-1]
         t = s.T(w); return min(range(len(s.ow)), key=lambda i: abs(s.ow[i]['s']-t))
     # ----- sound cues -----
     def cues(s):

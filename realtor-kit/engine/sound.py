@@ -6,7 +6,7 @@ Kinds: type, hit, whip, flash, shutter, pop, sub, whoosh, riser, bed."""
 import sys, os, json, subprocess, argparse, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); MIX = os.path.join(HERE, '../../kit/engine/mix.py'); SR = 48000
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('proj'); ap.add_argument('--edit', default='edit.json'); g = ap.parse_args(); p = g.proj.rstrip('/'); from render import Render; R = Render(p, g.edit, .1); B = json.load(open(p + '/sounds.json')); C = R.cues(); A = p + '/audio'; os.makedirs(A, exist_ok=True)
+    ap = argparse.ArgumentParser(); ap.add_argument('proj'); ap.add_argument('--edit', default='edit.json'); ap.add_argument('--no-music', action='store_true', help='voice and effects only, for a song you add inside the app'); g = ap.parse_args(); p = g.proj.rstrip('/'); from render import Render; R = Render(p, g.edit, .1); B = json.load(open(p + '/sounds.json')); C = R.cues(); A = p + ('/audio_nomusic' if g.no_music else '/audio'); os.makedirs(A, exist_ok=True)
     # voice: the kept parts of the clip, with 8 ms fades on every join so there is no click
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', R.E.get('voice_file') and R.path(R.E['voice_file']) or R.P['video'], '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32); v = []
     for a, b in R.voice: s = x[int(a*SR):int(b*SR)].copy(); n = int(.008*SR); s[:n] *= np.linspace(0, 1, n); s[-n:] *= np.linspace(1, 0, n); v.append(s)
@@ -27,7 +27,7 @@ def main():
         else: put(k, t)
     for c in R.E.get('sfx', []): put(c['k'], R.T(c['at']), c.get('gain', 0), pan=c.get('pan', 0))
     M = R.E.get('music', {}); mus = []
-    if 'f' in M:    # the drop inside the song is laid exactly on the drop in the edit
+    if 'f' in M and not g.no_music:    # the drop inside the song is laid exactly on the drop in the edit
         s0 = M['song_drop'] - R.drop; t0 = R.T(M.get('in', 0)); src = s0 + t0
         if src < 0: t0 -= src; src = 0
         d = R.drop

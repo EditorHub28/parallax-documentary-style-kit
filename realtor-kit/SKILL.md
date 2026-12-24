@@ -49,10 +49,11 @@ Vertical, 4K or 1080p, 30 or 60 fps, the original file and not a download from I
 ## What does not work well yet
 
 - One person per shot. Two people become one cut-out or one is lost.
+- `draft.py` picks words by length and position. It does not understand the story, so its hero words are often the wrong ones.
 - Loose hair on a busy background keeps a thin edge at 720p. More resolution helps more than any setting.
 - Hands that move fast blur, and the card lags by a frame or two.
 - White ceilings need a wall in the `track` rectangle to hold on to.
-- The Linux run was tested. Windows and Mac were not.
+- Tested on Linux with two clips: one real listing reel at 720p, finished from start to end, and 8 s of a generated presenter at 1080p, draft and stills only. Windows and Mac were not tested.
 
 ## Do not
 

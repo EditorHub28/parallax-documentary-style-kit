@@ -11,6 +11,7 @@ import sys, os, json, subprocess, urllib.request, argparse, concurrent.futures a
 import numpy as np, cv2
 CACHE = os.path.expanduser(os.environ.get('REALTOR_MODELS', '~/.cache/realtor-kit'))
 RVM = 'https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_{}_fp32.onnx'
+POSE = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'
 HAND = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 
 def fetch(url):
@@ -77,6 +78,18 @@ def hands(a):
         if H: R[i] = sorted(H)
     return R
 
+def chests(a):
+    """how far the chest is below the top of the head, in source pixels. Body height cannot tell when the feet are outside the frame."""
+    out, s, e, T = a; o = {}
+    try: import mediapipe as mp; from mediapipe.tasks import python as P; from mediapipe.tasks.python import vision as V; L = V.PoseLandmarker.create_from_options(V.PoseLandmarkerOptions(base_options=P.BaseOptions(model_asset_path=fetch(POSE)), running_mode=V.RunningMode.IMAGE))
+    except Exception as x: return o
+    for i in range(s, e, 4):
+        t = T.get(i)
+        if not t: continue
+        f = rd(out, i); r = L.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(f, cv2.COLOR_BGR2RGB)))
+        if r.pose_landmarks: q = r.pose_landmarks[0]; h = f.shape[0]; sh = (q[11].y + q[12].y)/2*h; mouth = (q[9].y + q[10].y)/2*h; o[i] = sh + .42*(sh - mouth) - t[1]
+    return o
+
 def hands_from_matte(a):
     """fallback when mediapipe cannot run: an arm that is held out is the far left or far right end of the matte between head and hip"""
     out, s, e, T = a; R = {}
@@ -135,6 +148,9 @@ def main():
         for r in ex.map(matte_shot, jobs): T.update(r)
     with cf.ProcessPoolExecutor(4) as ex:
         for r in ex.map(hands, [(out, q, min(q+60, e), T) for _, s, e, _, _ in jobs for q in range(s, e, 60)]): H.update(r)
+    with cf.ProcessPoolExecutor(4) as ex:
+        for (_, s, e, _, _), c in zip(jobs, ex.map(chests, [(out, s, e, T) for _, s, e, _, _ in jobs])):
+            if len(c) > 2: k = sorted(c); [T.__setitem__(i, list(T[i][:5]) + [float(np.interp(i, k, [c[j] for j in k]))]) for i in range(s, e) if T.get(i)]
     if not H and T: print('mediapipe did not run (on Linux: apt-get install libegl1 libgles2). Using the matte to find held-out hands.'); [H.update(hands_from_matte((out, s, e, T))) for _, s, e, _, _ in jobs]
     json.dump(dict(video=os.path.abspath(a.video), w=w, h=h, n=n, fps=30, shots=[dict(i=k, s=s, e=e, person=P[k]) for k, (s, e) in enumerate(shots)], head={i: [round(v, 1) for v in t] for i, t in T.items() if t}, hands=H), open(out + '/prep.json', 'w')); sheet(out, shots, T)
     for k, (s, e) in enumerate(shots): print(f'shot {k}: frames {s}-{e} ({(e-s)/30:.2f} s)', 'PERSON' if P[k] else '')

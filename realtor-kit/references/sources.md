@@ -37,7 +37,7 @@ One automatic song match each, unless noted. Treat them as leads, not as facts.
 
 Odyssey by SHYY BEATS (DYwset0R5kP), Only You by BLURRYFXCE (DdjFK5HxbGX, two matches), Need You by Brian Zeno (7590735282316528926, two matches), Coolzone (nasty jamz) by Coolzone (DNiTQiExBW-), Shimmy by TJ Atoms and Dj Crazy (7569214983930744094), take it from the starz, slowed, by Roman Nasenmensch and domi4wave (7534694795348905247), Quiet reflection by Mrr Vichea (7623745040195603742).
 
-Add a trending song inside Instagram or TikTok when you post: that is where its licence is valid. Export the video once with voice and effects only for that.
+Add a trending song inside Instagram or TikTok when you post: that is where its licence is valid. Export the video once with voice and effects only for that: `python3 engine/sound.py projects/job --no-music`.
 
 ## Tutorials
 
@@ -74,6 +74,6 @@ Found by search on GitHub. Their code was not read or copied; the engine here wa
 ## Used by the engine
 
 - Robust Video Matting, https://github.com/PeterL1n/RobustVideoMatting, GPL-3.0. Downloaded on first use, not part of this repository.
-- MediaPipe hand landmarker, Apache-2.0, downloaded on first use.
+- MediaPipe hand and pose landmarkers, Apache-2.0, downloaded on first use.
 - faster-whisper for word times.
 - Map tiles: OpenStreetMap contributors, credit is drawn on the card. Keep it there.
