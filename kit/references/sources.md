@@ -4,11 +4,16 @@
 
 | Source | Use | Rights |
 |---|---|---|
-| Wikimedia Commons, Wellcome Collection | prints, manuscripts, portraits | check each file; many are public domain or CC BY |
+| Wellcome Collection | prints, medicine, ships, portraits | the search returns the licence of each file; ask for public domain, CC0 or CC BY |
+| Art Institute of Chicago, Cleveland Museum of Art | paintings, drawings | search limited to public domain and CC0 works |
+| Internet Archive | scanned books, page by page | the book must be old enough; look at the item page |
+| Wikimedia Commons | everything | check each file; many are public domain or CC BY |
 | Library of Congress, NASA, US National Archives | photos, maps | most US government work is public domain; check the file |
-| Poly Haven | textures | CC0 |
+| Poly Haven | wall, floor and wood textures, pictures of props (barrel, chest, candle holder) | CC0 |
 | The brand's own site and drive | product, logo | supplied by the client |
 | Pinterest | mood and layout only | Pinterest does not grant rights. Find the original and use that |
+
+`engine/archives.py` searches Wellcome, Chicago, Cleveland, the Library of Congress and Commons at once and prints the rights line of every hit. When a collection does not answer it says so and goes on; the Library of Congress is slow and Commons limits how often you may ask.
 
 ## Sound
 

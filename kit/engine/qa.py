@@ -54,7 +54,28 @@ def captions(path, scene):
         if not len(b): continue
         ink = np.array(L.get('color', [255, 255, 255]), float); far = b[np.abs(b-ink).sum(1) > 150]; share = 1-len(far)/len(b); li = lum(ink); lb = lum(far) if len(far) else np.array([li]); con = lambda v: (max(li, v)+.05)/(min(li, v)+.05); k = con(float(np.median(lb))); near = np.mean([con(v) < 2 for v in lb[::7]])
         if k < 3 or near > .34 or share > .7: bad.append((round(t, 2), L['text'], f'{k:.1f}:1', f'{100*near:.0f}% too close'))
-    u = m.unconnected(D['scenes']) if hasattr(m, 'unconnected') else []; return bad, u, len(W)
+    u = m.unconnected(D['scenes']) if hasattr(m, 'unconnected') else []; return bad, u, len(W), clashes(D, W)
+def clashes(D, W, step=.05):
+    """type over type: a caption that lands on a big word, two big words on each other, and a big word that is never completely inside the frame. All of it is worked out from the scene, so it finds one bad tenth of a second that a contact sheet misses."""
+    import render as R; from PIL import ImageFont; E = R.Renderer(D, .25); T = [(sc, L) for sc in D['scenes'] for L in sc['layers'] if L.get('type') == 'text' and L['size']*(L['scale'] if isinstance(L.get('scale'), (int, float)) else 1) > 60]; hit, cut = {}, []
+    def box(sc, L, t, hud=False):
+        P = R.TEX[R.text_tex(L)]; Hm, z, _ = E.hom(L, t, R.cam_at(sc['camera'], t, sc['t0']), P, hud or L.get('hud')); th, tw = P[0].shape[:2]; pad = int(L['size']*L.get('ss', 1.)*.45)+8; f = R.font(L['font'], int(L['size']*L.get('ss', 1.)), L.get('wght')); b = f.getbbox(L['text']); q = Hm @ np.array([[x, y, 1] for x, y in ((pad, pad+b[1]), (tw-pad, pad+b[1]), (tw-pad, pad+b[3]), (pad, pad+b[3]))], float).T
+        return None if q[2].min() < 14 else (q[:2]/q[2]).T.astype(np.float32)
+    def on(L, t): return L.get('in', -1e9) <= t < L.get('out', 1e9) and R.val(L.get('opacity', 1.), t) > .25
+    def share(a, b): return cv2.intersectConvexConvex(a, b)[0]/max(1, min(cv2.contourArea(a), cv2.contourArea(b)))
+    seen = {id(L): [0., 0.] for _, L in T}
+    for t in np.arange(0, D['dur'], step):
+        sc = next((c for c in D['scenes'] if c['t0'] <= t < c['t1']), None)
+        if sc is None: continue
+        big = [(L, box(sc, L, t)) for c, L in T if c is sc and on(L, t)]; big = [(L, b) for L, b in big if b is not None and b[:, 0].max() > 0 and b[:, 0].min() < 1080 and b[:, 1].max() > 0 and b[:, 1].min() < 1920]
+        for L, b in big: seen[id(L)][0] += step; seen[id(L)][1] += step*bool(b.min() > -12 and b[:, 0].max() < 1092 and b[:, 1].max() < 1932)
+        pairs = [(L['text'], M['text'], share(box(sc, L, t, True), b)) for L in W if on(L, t) for M, b in big]+[(a[0]['text'], b[0]['text'], share(a[1], b[1])) for i, a in enumerate(big) for b in big[i+1:] if not (a[0].get('counter') or b[0].get('counter'))]
+        for x, y, k in pairs:
+            if k > .12: hit.setdefault((x, y), []).append(round(float(t), 2))
+    for _, L in T:
+        a, b = seen[id(L)]
+        if a >= .5 and b < .3: cut.append(f"{L['text']} (from {L.get('in', 0):.1f} s)")
+    return [f'{x} on {y} at {v[0]} to {v[-1]} s' for (x, y), v in hit.items() if len(v) > 2], cut      # two frames of a cross-fade are fine
 if __name__ == '__main__':
     a = sys.argv[1:]; box = scene = mix = stem = None; fail = []
     if '--mix' in a: i = a.index('--mix'); mix = a[i+1]; del a[i:i+2]
@@ -74,7 +95,9 @@ if __name__ == '__main__':
         if k > START: fail.append(f'sound effects start too hard: {k} dB in 10 ms (limit {START:.0f}). Add fade_in and lp')
     if m['dark']: fail.append(f"black on screen (start, seconds, worst): {m['dark']}")
     if scene:
-        bad, u, n = captions(a[0], scene); print(f'captions {n} words checked, {len(bad)} hard to read')
+        bad, u, n, (hit, cut) = captions(a[0], scene); print(f'captions {n} words checked, {len(bad)} hard to read'); print(f'type     {len(hit)} on top of each other, {len(cut)} never whole in the frame')
+        if hit: fail.append('type on top of type: ' + '; '.join(hit))
+        if cut: fail.append('never completely in the frame: ' + '; '.join(cut))
         if bad: fail.append('captions hard to read: ' + '; '.join(map(str, bad)))
         if u: fail.append(f'cuts without a connection: {u}')
     print('\nFAIL\n  ' + '\n  '.join(fail) if fail else '\nPASS')

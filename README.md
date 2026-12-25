@@ -21,12 +21,20 @@ One take, no visible cut (pictures: plate, subject, front, wall, table, object, 
     python3 ../../kit/engine/wake.py onetake.py hook 2.6 1.6 print --into paint
     python3 ../../kit/engine/render.py onetake.py silent.mp4
 
+A story film (biography, history, testimony). It draws stand-ins for missing pictures, so it runs at once:
+
+    cp kit/templates/story.py projects/my-video/ && cd projects/my-video
+    export PARALLAX_ENGINE=../../kit/engine
+    python3 story.py prep
+    python3 ../../kit/engine/wake.py story.py hook 2.8 1.5 print --into paint
+    python3 ../../kit/engine/render.py story.py silent.mp4 --scale .4
+
 ## What is where
 
 - `kit/SKILL.md`: the full order of work and the rules. Claude can load it as a skill.
-- `kit/engine/`: renderer, scene helpers, one-take path and set (`onetake.py`), shot-to-picture hand-over (`wake.py`), cutouts, soft sound cues (`cues.py`), mixer, voice check, smoothness meter, quality check, After Effects export.
-- `kit/references/`: the one-take method, measured style numbers, editing principles, recipes for After Effects, Premiere Pro, DaVinci Resolve and CapCut, sources and licences.
-- `kit/templates/`: starter one-take film, starter with connected cuts, starter mix.
+- `kit/engine/`: renderer, scene helpers, one-take path and set (`onetake.py`), story beats and light (`story.py`), search for old pictures (`archives.py`), shot-to-picture hand-over (`wake.py`), cutouts, soft sound cues (`cues.py`), mixer, voice check, smoothness meter, quality check, re-rendering single seconds (`patch.py`), After Effects export.
+- `kit/references/`: the one-take method, the story film, measured style numbers, editing principles, recipes for After Effects, Premiere Pro, DaVinci Resolve and CapCut, sources and licences.
+- `kit/templates/`: starter story film, starter one-take film, starter with connected cuts, starter mix.
 - `kit/fonts/`: open fonts, licences in `kit/fonts/LICENSES.md`.
 - `research/`: the scripts used to measure the reference reels.
 - `projects/`: your own videos. Ignored by git, because client files and licensed sound do not belong in a public repository.
